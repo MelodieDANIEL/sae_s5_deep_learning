@@ -991,7 +991,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
    print("="*50)
    
    # Optionnel : Matrice de confusion et rapport de classification
-   # (prérequis : uv pip install scikit-learn dans votre environnement virtuel)
+   # (prérequis : uv add scikit-learn dans le dossier du projet)
    from sklearn.metrics import classification_report, confusion_matrix
    import numpy as np
    

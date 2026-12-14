@@ -167,7 +167,7 @@ Voyons chaque étape en détail.
 .. code-block:: bash
 
    # Installer OpenCV dans votre environnement virtuel
-   uv pip install opencv-python
+   uv add opencv-python
 
 .. slide::
 
@@ -480,7 +480,7 @@ Voici les deux approches :
 .. code-block:: bash
 
    # Installer Label Studio (dans votre environnement virtuel)
-   uv pip install label-studio
+   uv add label-studio
    
    # Lancer Label Studio
    label-studio start
@@ -1878,12 +1878,12 @@ Le modèle filtre ainsi avec **NMS** pour garder les meilleures détections sans
 8.3. Installation de YOLOv11 (Ultralytics)
 ~~~~~~~~~~~~~~~~~~~
 
-Installation simple via ``uv pip`` :
+Installation simple via ``uv add`` :
 
 .. code-block:: python
 
    # Installer Ultralytics (inclut YOLOv11)
-   !uv pip install ultralytics
+   !uv add ultralytics
    
    # Imports
    from ultralytics import YOLO

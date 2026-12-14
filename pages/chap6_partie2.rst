@@ -678,12 +678,12 @@ Le modèle filtre ainsi avec **NMS** pour garder les meilleures détections sans
 7.3. Installation de YOLOv11 (Ultralytics)
 ~~~~~~~~~~~~~~~~~~~
 
-Installation simple via ``uv pip`` :
+Installation simple via ``uv add`` :
 
 .. code-block:: python
 
    # Installer Ultralytics (inclut YOLOv11)
-   !uv pip install ultralytics
+   !uv add ultralytics
    
    # Imports
    from ultralytics import YOLO

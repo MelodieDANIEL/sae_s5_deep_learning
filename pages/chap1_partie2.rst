@@ -392,7 +392,7 @@ où : $$a$$ et $$b$$ sont des paramètres appris automatiquement en minimisant l
 **Remarque :** Pour utiliser ``matplotlib``, vous devez l'installer avec la commande suivante :
 
 .. code-block:: bash
-    uv pip install matplotlib
+    uv add matplotlib
 
 Puis, vous pouvez l'importer dans votre code avec :
 

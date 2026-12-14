@@ -461,7 +461,7 @@ Un graphe computationnel est une structure qui représente toutes les opération
 
 10.1. ``torchviz``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Pour visualiser le graphe dans PyTorch, on peut utiliser ``torchviz`` (qu'il faudra installer avec ``uv pip install torchviz``)  :
+Pour visualiser le graphe dans PyTorch, on peut utiliser ``torchviz`` (qu'il faudra installer avec ``uv add torchviz``)  :
 
 .. code-block:: python
 

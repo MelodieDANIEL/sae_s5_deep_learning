@@ -60,31 +60,33 @@ Pour créer l'environnement virtuel et y installer les bibliothèques, nous util
 
 .. slide::
 
-1.3. Créer l’environnement
+1.3. Créer le projet et son environnement
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Placez-vous dans le dossier de travail de votre projet (par exemple ``cours_dl/``), puis créez un environnement virtuel avec :
+Créez le dossier de travail du cours (par exemple ``cours_dl/``), placez-vous dedans, puis créez le projet et son environnement virtuel :
 
 .. code-block:: bash
 
-   uv venv nom_de_l_environnement
+   mkdir cours_dl
+   cd cours_dl
+   uv init --bare
+   uv venv
 
-Cela crée un sous-dossier nommé ``nom_de_l_environnement`` contenant une version isolée de Python. Par exemple, si vous nommez votre environnement ``env_dl``, vous aurez un dossier ``env_dl`` dans votre répertoire de travail.
-
-Vous pouvez ajouter l'option ``--system-site-packages`` à cette commande pour accéder aux paquets installés sur votre système global (utile pour réutiliser des bibliothèques déjà installées comme ``numpy`` ou ``matplotlib``).
+- ``uv init --bare`` crée le fichier ``pyproject.toml``, qui garde la liste des bibliothèques du projet.
+- ``uv venv`` crée le sous-dossier ``.venv``, qui contient l'environnement virtuel : une version isolée de Python.
 
 .. slide::
 
 1.4. Activer l’environnement virtuel
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Vous devez ensuite activer l’environnement pour l’utiliser en tapant dans votre terminal :
+Vous devez ensuite activer l’environnement pour l’utiliser en tapant dans votre terminal, depuis le dossier ``cours_dl/`` :
 
 .. code-block:: bash
     
-    source nom_de_l_environnement/bin/activate 
+    source .venv/bin/activate 
 
-Vous saurez que l'environnement est activé lorsque le nom de l'environnement apparaîtra entre parenthèses au début de votre invite de commande dans le terminal.
+Vous saurez que l'environnement est activé lorsque ``(cours_dl)`` apparaîtra au début de votre invite de commande dans le terminal.
 
 .. slide::
 
@@ -127,11 +129,11 @@ Une fois l’environnement virtuel activé, vous pouvez installer PyTorch et les
 
 PyTorch propose différentes versions adaptées à divers systèmes d'exploitation et configurations matérielles (CPU, GPU). Dans ce cours, nous utiliserons la version de PyTorch compatible par défaut avec GPU. Cependant, cette version fonctionnera sur toutes les machines (avec ou sans GPU).
 
-Dans le terminal (dans lequel l'environnement virtuel est activé), tapez :
+Dans le terminal, depuis le dossier du projet ``cours_dl/``, tapez :
 
 .. code-block:: bash
 
-   uv pip install torch torchvision torchaudio
+   uv add torch torchvision torchaudio
 
 Cela installera :
 
@@ -139,21 +141,23 @@ Cela installera :
 - **torchvision** : des outils pour manipuler des images, modèles pré-entraînés, etc.,
 - **torchaudio** : pour les données audios (utile pour d'autres projets).
 
+``uv add`` installe les bibliothèques dans ``.venv`` et les ajoute à la liste du fichier ``pyproject.toml``.
+
 .. warning::
 
-   ⚠️ **Toujours ``uv pip``, jamais ``pip`` seul**
+   ⚠️ **Avec uv, on n'utilise plus pip**
 
-   L'environnement créé par ``uv`` ne contient pas ``pip``. Dans tout le cours, installez les bibliothèques avec ``uv pip install`` (et non ``pip install``), dans un terminal où l'environnement est activé.
+   L'environnement créé par ``uv`` ne contient pas ``pip``. Dans tout le cours, installez une bibliothèque avec ``uv add nom_de_la_bibliotheque`` (et non ``pip install``), depuis le dossier du projet ``cours_dl/`` ou l'un de ses sous-dossiers.
 
 .. slide::
 2.2. Lister les paquets installés
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Vous pouvez afficher la liste des bibliothèques installées dans l’environnement virtuel avec :
+Vous pouvez afficher la liste des bibliothèques installées dans le projet, avec leurs dépendances, grâce à :
 
 .. code-block:: bash
 
-   uv pip freeze
+   uv tree
 
 Cela vous permettra de voir les versions exactes de ``torch``, ``torchvision``, etc.
 
@@ -220,7 +224,7 @@ Mettez d’abord à jour la liste des paquets, puis installez les pilotes recomm
 2.4.3. Installer CUDA et cuDNN
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans la plupart des cas, PyTorch télécharge automatiquement les bons binaires CUDA/cuDNN avec la commande  ``uv pip install torch ...``.  
+Dans la plupart des cas, PyTorch télécharge automatiquement les bons binaires CUDA/cuDNN avec la commande ``uv add torch ...``.  
 Il n’est donc **pas obligatoire** d’installer CUDA séparément.
 
 Cependant, si vous souhaitez installer CUDA manuellement (option avancée qu'il vaut mieux éviter), vous pouvez télécharger l’installateur depuis : `https://developer.nvidia.com/cuda-downloads <https://developer.nvidia.com/cuda-downloads>`_
@@ -256,7 +260,7 @@ Sinon, supprimez PyTorch et réinstallez-le en vous assurant de choisir la bonne
 Pour cela, vous pouvez taper dans un terminal :
 .. code-block:: bash
 
-   uv pip uninstall torch torchvision torchaudio
+   uv remove torch torchvision torchaudio
 
 Avant de le réinstaller, il est important de vérifier la version de CUDA supportée par votre GPU.  
 Pour cela, utilisez la commande suivante :
@@ -270,7 +274,8 @@ Pour cela, utilisez la commande suivante :
 
 .. code-block:: bash
 
-   uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+   uv add torch torchvision torchaudio \
+      --index https://download.pytorch.org/whl/cu118
 
 Une fois l’installation terminée, relancez Python et vérifiez :
 
@@ -325,11 +330,11 @@ Vous verrez une interface en temps réel indiquant :
 
 Pour coder les TPs, vous pouvez utiliser VSCode ou Jupyter Notebook.  Jupyter Notebook est un environnement interactif très utilisé en Python, idéal pour le deep learning. Il permet d’exécuter du code par blocs, de visualiser les résultats immédiatement et de documenter le travail dans le même fichier.
 
-Pour installer Jupyter, vous devrez d'abord vous assurer que l'environnement virtuel est activé, puis exécuter la commande suivante :
+Pour installer Jupyter, placez-vous dans le dossier du projet ``cours_dl/``, puis exécutez la commande suivante :
 
 .. code-block:: bash
 
-   uv pip install notebook
+   uv add notebook
 
 L’installation inclut ``notebook`` ainsi que tous les outils nécessaires pour exécuter des blocs Python.
 

@@ -185,7 +185,7 @@ Voyons chaque étape en détail.
 .. code-block:: bash
 
    # Installer OpenCV dans votre environnement virtuel
-   uv pip install opencv-python
+   uv add opencv-python
 
 .. slide::
 
@@ -506,7 +506,7 @@ Voici les deux approches :
 .. code-block:: bash
 
    # Installer Label Studio (dans votre environnement virtuel)
-   uv pip install label-studio
+   uv add label-studio
    
    # Lancer Label Studio
    label-studio start
@@ -531,7 +531,7 @@ Au premier lancement, Label Studio vous demande de créer un compte.
 
    ⚠️ **Erreur qui mentionne send_default_pii**
 
-   Si Label Studio affiche une erreur qui mentionne ``send_default_pii``, c'est que la version installée de ``sentry-sdk`` (une bibliothèque utilisée par Label Studio) est trop récente. Installez une version plus ancienne avec ``uv pip install "sentry-sdk<3.0.0"``, puis relancez ``label-studio start``.
+   Si Label Studio affiche une erreur qui mentionne ``send_default_pii``, c'est que la version installée de ``sentry-sdk`` (une bibliothèque utilisée par Label Studio) est trop récente. Installez une version plus ancienne avec ``uv add "sentry-sdk<3.0.0"``, puis relancez ``label-studio start``.
 
 .. slide::
 

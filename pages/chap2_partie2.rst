@@ -232,7 +232,7 @@ Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les
 
 .. code-block:: bash
 
-    uv pip install torch-summary
+    uv add torch-summary
 
 Ensuite, juste après la définition de votre modèle, vous pouvez faire un résumé du modèle :
 
