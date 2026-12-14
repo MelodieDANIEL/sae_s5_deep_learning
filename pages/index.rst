@@ -23,7 +23,7 @@ Présentation
 Remise
 -------
 
-Les remises du code sont à faire sur la plateforme Moodle de l'IUT : `https://moodle.u-bordeaux.fr/course/view.php?id=23000 <https://moodle.u-bordeaux.fr/course/view.php?id=23000>`_.
+Les remises du code sont à faire sur la plateforme Moodle de l'IUT (lien à venir).
 
 .. slide::
 Difficulté
@@ -45,16 +45,11 @@ Sommaire
     chap0
     chap1_partie1
     chap1_partie2
-    chap1_abs
     chap2_partie1
     chap2_partie2
-    chap2_abs
     chap3
     chap4_partie1
     chap4_partie2
-    chap4_abs
     chap5
-    chap5_abs
     chap6_partie1
     chap6_partie2
-    chap6_abs
