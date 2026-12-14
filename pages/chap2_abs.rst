@@ -20,7 +20,7 @@ Introduisent la **non-linéarité** et influencent la convergence :
 
 - **Sigmoïde** : sortie [0,1], utile pour la classification binaire (probabilité).    
 - **Tanh** : sortie [-1,1], centrée, parfois plus stable que sigmoïde.  
-- **ReLU** : rapide, efficace pour les couches cachées, évite vanishing gradient.  
+- **ReLU** : $$\max(0, x)$$, simple et rapide à calculer, très utilisée dans les couches cachées.  
 - **Softmax** : pour la classification multi-classes, renvoie une distribution de probabilités.
 
 👉 En résumé :  
@@ -41,8 +41,8 @@ Introduisent la **non-linéarité** et influencent la convergence :
 
 
 .. slide::
-4. Normalisation vs. Standardisation
-~~~~~~~~~~~~~~~~~~
+📖 4. Normalisation vs. Standardisation
+--------------------------------------
 
 - **Objectif** : préparer les données pour que le modèle apprenne plus efficacement et converge plus rapidement en évitant qu'une variable domine les autres. 
 

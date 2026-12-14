@@ -169,7 +169,7 @@ Pour créer un perceptron simple dans PyTorch, on peut utiliser la fonction ``Li
         print((model(X)).round())
         print(model.weight, model.bias)
 
-**Remarque** : si maintenant on change les entrées et sorties pour le XOR, le modèle ne pourra pas apprendre correctement la fonction (les $$W$$ restent à 0 comme à l'initialisation). Vous pouvez faire le test pour vérifier.
+**Remarque** : si maintenant on change les entrées et sorties pour le XOR, le modèle ne pourra pas apprendre correctement la fonction : les poids $$W$$ tendent vers 0 et le biais vers 0.5, donc le modèle prédit 0.5 pour toutes les entrées. Vous pouvez faire le test pour vérifier.
 
 .. slide::
 
@@ -212,12 +212,14 @@ Voici quatre fonctions d’activation couramment utilisées :
 2.3. Les fonctions d'activation dans PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans PyTorch, les fonctions d'activation sont disponibles dans la bibliothèque ``torch.nn``. Voici quelques exemples :
+Dans PyTorch, les fonctions d'activation existent sous forme de fonctions dans ``torch`` :
 
-1. **Sigmoïde** : ``nn.sigmoid(x)``
-2. **Tanh** : ``nn.tanh(x)``
-3. **ReLU** : ``nn.relu(x)``
-4. **Softmax** : ``nn.softmax(x, dim=1)``
+1. **Sigmoïde** : ``torch.sigmoid(x)``
+2. **Tanh** : ``torch.tanh(x)``
+3. **ReLU** : ``torch.relu(x)``
+4. **Softmax** : ``torch.softmax(x, dim=1)``
+
+Elles existent aussi sous forme de couches dans ``torch.nn`` (``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()``, ``nn.Softmax(dim=1)``), que l'on utilise pour construire les réseaux (section 2.5 et section 5).
 
 
 .. slide::
@@ -383,11 +385,13 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
     print("\nStandardisation avec BatchNorm1d :")
     print(X_stdized_bn)
 
+Les deux résultats diffèrent légèrement (±1 contre ±1.22) : ``X.std()`` divise par $$n - 1$$ (écart-type corrigé), alors que ``BatchNorm1d`` divise par $$n$$. Avec ``X.std(dim=0, unbiased=False)``, la standardisation manuelle donne exactement le même résultat que ``BatchNorm1d``.
+
 .. slide::
 4.5. Normalisation vs. Standardisation
 ~~~~~~~~~~~~~~~~~~
 
-En résumé, la normalisation garantie que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
+En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
 
 La standardisation est souvent préférée à la normalisation car elle est **plus robuste aux valeurs aberrantes** et permet une **convergence plus rapide** du modèle.
 
@@ -542,8 +546,8 @@ Voici le même exemple que précédemment avec une classe :
            x = self.fc3(x)
            return x
 
-    # Création d'une instance du modèle
-    model = SimpleMLP()
+   # Création d'une instance du modèle
+   model = SimpleMLP()
 
 💡 Remarques : 
 
@@ -570,6 +574,8 @@ Exemple minimal en PyTorch avec une seule couche cachée et une activation non-l
     import torch.nn as nn
     import torch.optim as optim
     import matplotlib.pyplot as plt
+
+    torch.manual_seed(0)  # pour obtenir les mêmes résultats à chaque exécution
 
     # Données XOR
     X = torch.tensor([[0,0],[0,1],[1,0],[1,1]], dtype=torch.float32)
@@ -616,7 +622,7 @@ Exemple minimal en PyTorch avec une seule couche cachée et une activation non-l
 
     # Affichage de la frontière de décision
     xx, yy = torch.meshgrid(torch.linspace(-0.5, 1.5, 200),
-                            torch.linspace(-0.5, 1.5, 200))
+                            torch.linspace(-0.5, 1.5, 200), indexing="ij")
     grid = torch.cat([xx.reshape(-1,1), yy.reshape(-1,1)], dim=1)
     with torch.no_grad():
         zz = model(grid).reshape(xx.shape)
@@ -635,6 +641,7 @@ Exemple minimal en PyTorch avec une seule couche cachée et une activation non-l
 - Même un petit MLP avec une seule couche cachée de 4 neurones suffit pour apprendre XOR grâce à la non-linéarité introduite par ReLU.
 - L’utilisation d’une classe et de la méthode ``forward`` rend le code plus modulable et facilite l’expérimentation avec différentes architectures de MLP.
 - Vous pouvez remplacer la ReLU par une Tanh et voir la différence dans l'affichage.
+- Sans graine fixée (``torch.manual_seed``), l'entraînement échoue parfois : certains neurones ReLU restent bloqués à 0 et le modèle se trompe sur une entrée. Il suffit alors de relancer l'entraînement.
 
 
 .. slide::
@@ -649,6 +656,8 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
    import torch.nn as nn
    import torch.optim as optim
    import matplotlib.pyplot as plt
+
+   torch.manual_seed(0)  # pour obtenir les mêmes résultats à chaque exécution
 
    # Données
    X = torch.tensor([[0.],[10.],[20.],[30.],[40.],[50.]])
@@ -680,7 +689,7 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
    optimizer_std = optim.SGD(model_std.parameters(), lr=0.01)
 
    # Entraînement
-   for _ in range(5000):
+   for epoch in range(5000):
        # Sans standardisation
        pred_no_std = model_no_std(X)
        loss_no_std = ((pred_no_std - y)**2).mean()
@@ -732,8 +741,6 @@ Les sorties attendues sont $$y_{true} = [1, 121]$$.
     - La standardisation rend le modèle plus stable et fiable pour des valeurs en dehors de l’échelle d’entraînement.  
     - Même pour un réseau simple, ne pas standardiser peut provoquer des extrapolations incorrectes, alors que la standardisation corrige ce problème.
     - De plus, si les données d'entrée sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
-
-.. slide::
 
 .. slide::
 🍀 Exercice 1 : Approximations d’une fonction non linéaire

@@ -185,7 +185,7 @@ Exemple comparatif :
 
    # Distribution normale avec moyenne (mean) et écart-type (std) choisis
    custom = torch.normal(mean=2.0, std=3.0, size=(2,2))
-   print("Normale (moyenne=10, écart-type=2) :\n", custom)
+   print("Normale (moyenne=2, écart-type=3) :\n", custom)
 
    # Fixer la graine pour la reproductibilité
    torch.manual_seed(42)
@@ -232,18 +232,18 @@ Un tenseur peut avoir n’importe quelle dimension. La méthode ``.shape`` perme
    x = torch.tensor([1.2, 3.4, 5.6])
    print(x.dtype)     # float32 par défaut
 
-   x_int = x.to(torch.int32)
-   print(x_int, x_int.dtype)
-
-   x_float64 = x.double()
-   print(x_float64, x_float64.dtype)
+   y = torch.tensor([1, 2, 3], dtype=torch.int32)
+   print(y, y.dtype)
 
 - Conversion d’un tenseur existant :
 
 .. code-block:: python
 
    x_int = x.to(torch.int32)
-   print(x_int.dtype)
+   print(x_int, x_int.dtype)
+
+   x_float64 = x.double()
+   print(x_float64, x_float64.dtype)
 
 .. slide::
 📖 6. Opérations de base
@@ -308,6 +308,7 @@ Pour profiter de l’accélération GPU, il suffit de déplacer un tenseur sur l
        torch.set_default_device(device)
        x_defaut_gpu = torch.zeros(2, 3)  # sera créé sur le GPU par défaut
        print("Tenseur par défaut sur GPU :", x_defaut_gpu)
+       torch.set_default_device("cpu")  # revenir au CPU par défaut pour la suite
    else:
        print("Pas de GPU disponible, utilisation du CPU.")
 
@@ -482,7 +483,7 @@ Cela produira une image avec des nœuds pour chaque opération et des flèches i
 
 Quand on visualise le graphe interne avec un outil comme ``torchviz`` :
 
-- Le **bloc jaune avec ()** correspond au tenseur final (ici ``z``).
+- Le **bloc vert clair avec ()** correspond au tenseur final (ici ``z``).
 - Les **blocs intermédiaires** (``PowBackward0``, ``AddBackward0``, etc.) représentent
   les opérations qui seront différentiées telles que ``PowBackward0`` est l'opération inverse associée à ``x**2``, ``MulBackward0`` celle associée à ``3*x``, 
   ``AddBackward0`` combine les deux résultats et représente ``y`` et enfin ``SumBackward0`` correspond au ``y.sum()`` qui est égal à ``z``.

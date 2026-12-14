@@ -7,7 +7,7 @@ Dans cette section, il y a des exercices supplémentaires pour vous entraîner. 
 ⚖️ Exercice supplémentaire 1 : Approximation d'une fonction 2D avec un MLP 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Cet exercise propose l'entraînement d'un MLP avec des données en 2D.
+Cet exercice propose l'entraînement d'un MLP avec des données en 2D.
 
 **Objectif :** Entraîner un MLP pour approximer la fonction suivante :
 
@@ -65,10 +65,12 @@ où $$(X_1, X_2) \in [-2,2]^2$$, et visualiser la prédiction du modèle par rap
     .. discoverList:: 
         **Voici le code pour la visualisation 3D avec Matplotlib :**
         .. code-block:: python
+            from matplotlib.patches import Patch
+
             x1g, x2g = torch.meshgrid(
-            torch.linspace(-2, 2, 80),
-            torch.linspace(-2, 2, 80),
-            indexing="ij"
+                torch.linspace(-2, 2, 80),
+                torch.linspace(-2, 2, 80),
+                indexing="ij"
             )
 
             Xg = torch.cat([x1g.reshape(-1,1), x2g.reshape(-1,1)], dim=1)
@@ -164,7 +166,7 @@ Dans cet exercice, vous allez comparer deux MLP pour approximer une fonction non
     .. code-block:: python
 
         from torchsummary import summary
-        summary(model, input_size=(1,))
+        summary(model, (1,), device="cpu")
 
     - Stockez les pertes à chaque epoch pour tracer l'évolution et vérifier la convergence.
     - Le petit MLP a moins de paramètres et risque moins de sur-apprentissage, mais peut être limité pour des fonctions très complexes.

@@ -12,7 +12,7 @@ Résumé des concepts clés du chapitre 1
 
 - Types de problèmes :
   - **Régression** : prédire une valeur continue (ex. prix d’une maison, température).  
-  - **Classification** : prédire une catégorie (ex. spam/non-spam, chat/chien/oiseau).
+  - **Classification** : prédire une catégorie (ex. spam/non-spam, chat/chien/oiseau), vue au chapitre 3.
 
 **Pourquoi on a besoin d’apprentissage ?**  
 Les données seules ne donnent pas directement le modèle. On calcule **l’erreur de prédiction** et on ajuste les paramètres pour la réduire. Pour représenter ces données et paramètres dans PyTorch, on utilise des **tenseurs**, des tableaux multidimensionnels.
@@ -35,7 +35,7 @@ Pour savoir comment ajuster les paramètres du modèle, on calcule **la perte**,
 
 - Mesure combien le modèle se trompe : **plus la perte est grande → plus l’erreur est importante**.
 - Guide l’apprentissage : le modèle ajuste ses paramètres pour **minimiser la perte**.
-- Exemples : **MSE** pour la régression, **Cross-Entropy** pour la classification.
+- Exemple : **MSE** pour la régression (pour la classification, la **Cross-Entropy** est vue au chapitre 3).
 
 Pour minimiser la perte, on calcule le **gradient de la perte par rapport aux paramètres**, grâce à la rétropropagation.
 
@@ -90,6 +90,8 @@ Pour minimiser la perte, on calcule le **gradient de la perte par rapport aux pa
 - En utilisant un GPU, on peut accélérer considérablement les calculs, surtout pour les grands modèles et ensembles de données.
 
 - La commande ``set_default_device(device)`` permet de définir le GPU comme appareil par défaut pour les tenseurs, si ``device = "cuda"``.
+
+- La conversion entre tenseurs et tableaux Numpy est détaillée au chapitre 4, section 2.3.
 
 - Pour transformer un Numpy array situé sur le CPU en tenseur sur le GPU, utilisez ``torch.from_numpy(nom_array).to(device)``.
 

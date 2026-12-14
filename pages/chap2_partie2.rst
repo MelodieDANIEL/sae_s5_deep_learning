@@ -140,10 +140,10 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
 - **Choix du nombre d’epochs** :  
   - En regardant le graphique, on peut déterminer à partir de quel epoch la loss se stabilise.  
   - Cela permet de choisir un nombre d’epochs suffisant sans sur-entraîner inutilement le modèle.
-  - Dans cet exemple, on découvre que pour le modèle qui s'entraîne avec standardisation, la loss se stabilise à 0 autour de 500 epochs. Vous pouvez réduire le nombre d'epochs et vérifier que 500 epochs suffisent.
+  - Dans cet exemple, la loss du modèle avec standardisation se stabilise à 0 vers 2000 à 3000 epochs (elle vaut encore 30.8 à 500 epochs et 0.005 à 2000 epochs). Celle du modèle sans standardisation ne descend jamais près de 0 : elle se stabilise vers 667. Vous pouvez réduire le nombre d'epochs et vérifier que 3000 epochs suffisent.
 
 .. note::
-    **Remarque** : Si vous relancer l'entraînement, le graphique de la loss peut varier à cause de l'initialisation aléatoire des poids sauf si vous utilisez un ``seed`` fixe.
+    **Remarque** : ces valeurs sont obtenues avec la graine fixée dans le code de la section 5.6 (``torch.manual_seed(0)``). Sans graine, le graphique de la loss varie d'une exécution à l'autre, à cause de l'initialisation aléatoire des poids.
 
 .. slide::
 7.3. Early Stopping
@@ -155,56 +155,65 @@ Pour éviter de trop entraîner le modèle, on peut surveiller la loss et arrêt
 
     ...
 
-    # Paramètres pour l'early stopping
-    patience = 50       # nombre d'epochs sans amélioration avant arrêt
-    best_loss_std = float('inf') # meilleure loss observée pour le modèle avec standardisation (initialisée à l'infini pour que la première amélioration soit toujours acceptée)
-    counter_std = 0 # compteur d'epochs sans amélioration
-
-    patience_no_std = 50
-    best_loss_no_std = float('inf')    
+    # Paramètres pour l'early stopping (les mêmes pour les deux modèles)
+    patience = 50  # nombre d'epochs sans amélioration avant l'arrêt
+    # meilleure loss observée, initialisée à l'infini pour que la première
+    # amélioration soit toujours acceptée
+    best_loss_no_std = float('inf')
+    best_loss_std = float('inf')
+    # compteurs d'epochs sans amélioration
     counter_no_std = 0
+    counter_std = 0
 
     ...
 
 .. slide::
-Ensuite, il faut ajouter le code suivant à la fin de chaque boucle d'entraînement pour vérifier si la loss s'est améliorée ou non. Si elle ne s'améliore pas pendant un certain nombre d'epochs (défini par ``patience``), l'entraînement s'arrête automatiquement. Voici le code à ajouter :
+Comme les deux modèles sont entraînés dans la même boucle, un ``break`` les arrêterait tous les deux en même temps. On entraîne donc chaque modèle seulement tant que son compteur n'a pas atteint ``patience`` : si sa loss ne s'améliore pas pendant ``patience`` epochs, il s'arrête. On sort de la boucle quand les deux modèles sont arrêtés. Voici le code à modifier :
 
 .. code-block:: python
 
     ...
 
-    # Sans standardisation
+    for epoch in range(5000):
+        # Sans standardisation : entraîné tant que son early stopping ne l'arrête pas
+        if counter_no_std < patience:
+            pred_no_std = model_no_std(X)
 
-    ...
+            ...
 
+            losses_no_std.append(loss_no_std.item())
 
-    losses_no_std.append(loss_no_std.item())
+            # Early stopping pour le modèle sans standardisation (code à ajouter)
+            if loss_no_std.item() < best_loss_no_std:
+                best_loss_no_std = loss_no_std.item()
+                counter_no_std = 0
+            else:
+                counter_no_std += 1
+                if counter_no_std == patience:
+                    print(f"Arrêt anticipé (sans std) à l'epoch {epoch}, "
+                          f"loss = {best_loss_no_std:.4f}")
 
-    # Early stopping pour le modèle sans standardisation (code à ajouter)
-    if loss_no_std.item() < best_loss_no_std:
-        best_loss_no_std = loss_no_std.item()
-        counter_no_std = 0
-    else:
-        counter_no_std += 1
-    if counter_no_std >= patience_no_std:
-        print(f"Arrêt anticipé (sans std) à l'epoch {epoch}, loss = {best_loss_no_std:.4f}")
-        break
+        # Avec standardisation : même principe
+        if counter_std < patience:
+            pred_std = model_std(X_stdized)
 
-    # Avec standardisation
-   
-    ...
+            ...
 
-    losses_std.append(loss_std.item())
+            losses_std.append(loss_std.item())
 
-    # Early stopping pour le modèle standardisé (code à ajouter)
-    if loss_std.item() < best_loss_std:
-        best_loss_std = loss_std.item()
-        counter_std = 0
-    else:
-        counter_std += 1
-    if counter_std >= patience:
-        print(f"Arrêt anticipé (avec std) à l'epoch {epoch}, loss = {best_loss_std:.4f}")
-        break
+            # Early stopping pour le modèle standardisé (code à ajouter)
+            if loss_std.item() < best_loss_std:
+                best_loss_std = loss_std.item()
+                counter_std = 0
+            else:
+                counter_std += 1
+                if counter_std == patience:
+                    print(f"Arrêt anticipé (avec std) à l'epoch {epoch}, "
+                          f"loss = {best_loss_std:.4f}")
+
+        # Les deux modèles sont arrêtés : on sort de la boucle
+        if counter_no_std >= patience and counter_std >= patience:
+            break
 
     ...
 
@@ -213,8 +222,8 @@ Ensuite, il faut ajouter le code suivant à la fin de chaque boucle d'entraînem
 💡 **Remarque** :  
 
 - Cette méthode simple permet de déterminer un nombre d’epochs approprié automatiquement.  
-- Pour cet exemple, le modèle sans standardisation des données ne converge jamais avec une loss $$\approx 0$$ tandis que le modèle avec standardisation des données converge à partir d'environ 200 epochs.
-- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage.
+- Pour cet exemple (graine 0), le modèle avec standardisation s'arrête à l'epoch 3267, avec une loss $$\approx 0$$. Le modèle sans standardisation s'arrête dès l'epoch 51 : au début de l'entraînement, sa loss fait un grand saut (le pas de la descente de gradient est trop grand pour des données non standardisées), puis elle redescend trop lentement pour repasser sous sa meilleure valeur en moins de 50 epochs. C'est une limite de l'early stopping : une patience trop petite peut arrêter un modèle qui aurait encore pu progresser.
+- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (chapitre 3, section 3.2).
 
 .. slide::
 📖 8. Observer le modèle avec ``torch-summary`` et la performance des gradients avec autograd profiler
@@ -240,20 +249,18 @@ Ensuite, juste après la définition de votre modèle, vous pouvez faire un rés
 
     from torchsummary import summary
 
-    # Modèle standardisé défini précédemment
-    # Créer une copie sur CPU pour torchsummary
+    # Un nouveau modèle de même architecture que model_std, sur CPU
     model_std_cpu = MLP().to("cpu")
 
     # Résumé du modèle
-    # input_size correspond aux dimensions d'un échantillon (hors batch)
-    # Ici, chaque échantillon a 1 feature (scalaire)
-    summary(model_std_cpu, input_size=(1,), device="cpu")
+    # (1,) : dimensions d'un échantillon (hors batch), ici une seule valeur
+    summary(model_std_cpu, (1,), device="cpu")
 
 .. slide::
 Explications :
 
-- ``input_size`` : dimensions d’un échantillon (hors batch).  
-  Dans notre exemple, chaque échantillon est un scalaire (1 feature), donc ``input_size=(1,)``.  
+- ``(1,)`` : dimensions d’un échantillon (hors batch), donné en deuxième argument.  
+  Dans notre exemple, chaque échantillon est une seule valeur, donc ``(1,)``.  
 - ``device`` : est égal à ``"cpu"`` pour éviter tout conflit CUDA si le modèle ou PyTorch envoie certains tenseurs sur GPU.  
 
 - Résultat : pour chaque couche, on voit :
@@ -290,7 +297,9 @@ Pour tester le profiler, il suffit d'ajouter le code suivant juste après le cod
     import torch.autograd.profiler as profiler
 
     # Faire un profiling sur une seule passe avant la boucle d'entraînement
-    with profiler.profile(use_cuda=True, profile_memory=True) as prof_dummy:
+    # use_device : mesure aussi le GPU s'il est disponible
+    use_device = "cuda" if torch.cuda.is_available() else None
+    with profiler.profile(use_device=use_device, profile_memory=True) as prof_dummy:
         # Forward + backward sur le modèle standardisé
         pred_std = model_std(X_stdized)
         loss_std = ((pred_std - y)**2).mean()
@@ -358,9 +367,9 @@ Comprendre l’importance de la standardisation des données pour l’entraînem
 
 .. step::
 
-    1) Définit une classe MLP simple sans couches cachées avec : 
+    1) Définit une classe MLP simple avec une couche cachée : 
 
-        - une couche linéaire d’entrée (2 features) vers 20 neurones  
+        - une couche linéaire d’entrée (2 entrées) vers 20 neurones  
         - une fonction d’activation ``ReLU``  
         - une couche de sortie avec 1 prédiction 
 
@@ -408,7 +417,7 @@ Le graphique montre les prédictions du MLP sur les données brutes (rouge) et s
 🌶️ Exercice 3 : Overfitting et généralisation
 ---------------------
 
-Cet exercise permet d'observer l'overfitting avec un MLP sur des données bruitées. L'overfitting se produit lorsque le modèle apprend trop bien les détails des données d'entraînement, au détriment de sa capacité à généraliser sur de nouvelles données.
+Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruitées. L'overfitting se produit lorsque le modèle apprend trop bien les détails des données d'entraînement, au détriment de sa capacité à généraliser sur de nouvelles données.
 
 **Objectif :**
 
@@ -491,12 +500,12 @@ Cet exercise permet d'observer l'overfitting avec un MLP sur des données bruit�
     Pour X = 0.50 :
         MLP petit = 0.5706, MLP petit entraîné longtemps = 0.7065, MLP grand = 0.7116 et Valeur vraie = 0.4794.
 
-**Réusltat pour éviter l'overfitting :**
+**Résultat pour éviter l'overfitting :**
 .. spoiler::
     .. discoverList::
         .. image:: images/chap2_exo_3_suite_resultat.png
-        :alt: Comparaison MLP petit vs grand
-        :align: center
+            :alt: Comparaison MLP petit vs grand
+            :align: center
 
 
 .. slide::

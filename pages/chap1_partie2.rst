@@ -91,7 +91,7 @@ Pour utiliser la fonction MSE dans PyTorch, on peut utiliser la classe ``nn.MSEL
     print(loss)
 
 .. slide::
-📖 17. Optimisation
+📖 16. Optimisation
 -----------------------
 
 L’optimisation est l’étape qui permet d’ajuster les paramètres du modèle pour qu’il réalise mieux la tâche demandée.  
@@ -106,12 +106,12 @@ C’est un processus itératif qui se répète jusqu’à ce que le modèle appr
 
 
 .. slide::
-📖 18. Descente de gradient
+📖 17. Descente de gradient
 -----------------------
 
 L’algorithme d’optimisation le plus courant est la descente de gradient (ou Gradient Descent en anglais). 
 
-18.1. Principe et formule de la descente de gradient
+17.1. Principe et formule de la descente de gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Imaginons une montagne :  
@@ -140,7 +140,7 @@ où :
 
 
 .. slide::
-📖 18.2. Exemple simple de la descente de gradient
+17.2. Exemple simple de la descente de gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~
 Prenons un exemple très simple : nous voulons ajuster un seul paramètre $$a$$ pour approximer une fonction.
 
@@ -202,7 +202,7 @@ En répétant plusieurs mises à jour, $$a$$ converge vers 2, et la perte devien
 
 
 .. slide::
-📖 19. Descente de gradient avec PyTorch
+📖 18. Descente de gradient avec PyTorch
 ----------------------------------------
 
 PyTorch fournit le module ``torch.optim`` qui implémente plusieurs algorithmes d’optimisation. Dans PyTorch, l’algorithme de descente de gradient est appelé SGD (Stochastic Gradient Descent) et peut être importé via ``torch.optim.SGD`` :
@@ -263,10 +263,10 @@ On reprend le modèle simple :
 Dans cet exemple, SGD converge très vite car le problème est simple.
  
 .. slide::
-📖 20. Optimiseur Adam
+📖 19. Optimiseur Adam
 --------------------------------------
 
-20.1. Définition
+19.1. Définition
 ~~~~~~~~~~~~~~~~~~
 Adam est un autre algorithme d'optimisation qui adapte le pas pour chaque paramètre grâce à une moyenne mobile des gradients ($$m_t$$ ) et une moyenne mobile des carrés des gradients ($$v_t$$).  
 
@@ -292,7 +292,7 @@ La mise à jour des paramètres est alors :
 - la correction de biais $$\hat{m}_t, \hat{v}_t$$ est importante surtout au début pour ne pas sous-estimer les moments.
 
 .. slide::
-20.2. Adam vs. SGD
+19.2. Adam vs. SGD
 ~~~~~~~~~~~~~~~~~~~~~
  Différences entre Adam et la descente de gradient classique (SGD) :
 
@@ -309,7 +309,7 @@ La mise à jour des paramètres est alors :
    ⚠️ Remarque : Dans le cadre de ce cours, nous utiliserons principalement Adam pour sa robustesse et sa facilité d'utilisation. Nous allons surtout utiliser l'implémentation de ADAM dans Pytorch sans avoir à recoder les équations. Elles sont énoncées à titre informatif.
 
 .. slide::
-20.3. Implémentation d'Adam avec PyTorch
+19.3. Implémentation d'Adam avec PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Dans PyTorch, Adam est implémenté via ``torch.optim.Adam`` :
@@ -398,7 +398,8 @@ Puis, vous pouvez l'importer dans votre code avec :
 
 .. code-block:: python
     import matplotlib.pyplot as plt
-    %matplotlib inline #À ajouter si vous utilisez Jupyter Notebook
+    # À ajouter seulement si vous utilisez Jupyter Notebook :
+    %matplotlib inline
 
 
 **Astuce :**
@@ -439,7 +440,7 @@ L'objectif est le même que celui de l'exercice précédent (faire de la régres
 
 .. step:: 
  
-    1) Réutilisez la boucle d'entraînement de l’exercice précédent qui s'arrête au bout de 2500 itérations et qui utilise un learning rate de 0.01.  
+    1) Réutilisez la boucle d'entraînement de l’exercice précédent, sans arrêt anticipé : faites 2500 itérations avec un learning rate de 0.01.  
 
 .. step:: 
     2) Remplacez la fonction de perte MSE par une fonction de perte de type MAE. Il faudra chercher dans la documentation comment l'implémenter dans PyTorch.  

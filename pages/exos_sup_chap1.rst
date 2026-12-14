@@ -52,6 +52,7 @@ Considérons la fonction suivante $$f(a, b) = a \cdot b + a^2$$ avec $$a = 2.0$$
 Les dérivées partielles sont, dans les deux cas, égales à : $$∂f/∂a = 7$$ et $$∂f/∂b = 2$$.
 
 
+.. slide::
 ⚖️ Exercice supplémentaire 3 : Comparaison des fonctions de perte MSE et MAE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -77,7 +78,7 @@ où : $$a$$, $$b$$ et $$c$$ sont des paramètres appris automatiquement en minim
 
 **Consignes** : Implémenter une boucle d'entraînement pour ajuster les paramètres d'une courbe d'ordre 2 aux données fournies en utilisant une fonction de perte MAE et MSE.
 
-1) Réutilisez la boucle d'entraînement de l’exercice 3 qui s'arrête au bout de 1000 itérations et qui utilise un learning rate de 0.01.  
+1) Réutilisez la boucle d'entraînement de l’exercice 3 avec l'optimiseur Adam : faites 1000 itérations avec un learning rate de 0.01.  
 
 2) Testez la fonction de perte MSE et MAE.
 
@@ -85,11 +86,11 @@ où : $$a$$, $$b$$ et $$c$$ sont des paramètres appris automatiquement en minim
 
 4) Pour chaque fonction de perte, tracez les données réelles et les données prédites et comparez visuellement les résultats.
 
-6) Quelle différence observez-vous dans la convergence et les paramètres appris ?
+5) Quelle différence observez-vous dans la convergence et les paramètres appris ?
 
-7) Pourquoi la MSE et la MAE ne donnent-elles pas exactement le même résultat ?
+6) Pourquoi la MSE et la MAE ne donnent-elles pas exactement le même résultat ?
 
-8) Dans quel cas préfèreriez-vous utiliser MSE ? Dans quel cas préfèreriez-vous utiliser MAE ?
+7) Dans quel cas préfèreriez-vous utiliser MSE ? Dans quel cas préfèreriez-vous utiliser MAE ?
 
 **Astuce :**
 .. spoiler::
