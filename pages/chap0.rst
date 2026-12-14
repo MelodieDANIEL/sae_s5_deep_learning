@@ -52,11 +52,34 @@ Pour créer l'environnement virtuel et y installer les bibliothèques, nous util
    uv --version
 
 - Si un numéro de version s'affiche, ``uv`` est disponible.
-- Sinon, installez-le avec la commande suivante, puis fermez et rouvrez votre terminal :
+- Sinon, installez-le avec la commande suivante (pas besoin de droits administrateur), puis fermez et rouvrez votre terminal :
 
 .. code-block:: bash
 
    curl -LsSf https://astral.sh/uv/install.sh | sh
+
+.. note::
+
+   💡 **Installer uv avec pip**
+
+   Si la commande précédente ne fonctionne pas, installez ``uv`` avec ``pip``, puis fermez et rouvrez votre terminal :
+
+   .. code-block:: bash
+
+      pip install --user uv
+
+   Si ``pip`` affiche l'erreur ``externally-managed-environment``, ajoutez l'option ``--break-system-packages`` à cette commande. Avec ``--user``, ``uv`` est installé uniquement dans votre dossier personnel, sans modifier le système.
+
+.. warning::
+
+   ⚠️ **Impossible d'installer uv ?**
+
+   Suivez alors la version du chapitre 0 sans ``uv``, qui utilise ``venv`` et ``pip`` :
+
+.. toctree::
+    :depth: 1
+
+    chap0_venv
 
 .. slide::
 
