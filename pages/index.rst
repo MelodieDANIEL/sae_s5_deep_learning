@@ -14,9 +14,9 @@ Présentation
 
     Mélodie DANIEL - `melodie.daniel@u-bordeaux.fr <mailto:melodie.daniel@u-bordeaux.fr>`_
 
-    Olivier LY
+    Olivier LY - `olivier.ly@u-bordeaux.fr <mailto:olivier.ly@u-bordeaux.fr>`_
 
-    Clément GASPARD
+    Clément GASPARD - `clement.gaspard@u-bordeaux.fr <mailto:clement.gaspard@u-bordeaux.fr>`_
 
 .. slide::
 
