@@ -24,16 +24,22 @@ Chapitre 3 — Boucle d'apprentissage complète et classification
 📖 1. Entraîner par mini-batchs
 ----------------------
 
-Dans les chapitres 1 et 2, on donnait toutes les données au modèle en une seule fois. Avec un grand jeu de données (des milliers d'images, par exemple), ce n'est plus possible : les données ne tiennent pas en mémoire. On les découpe alors en **mini-batchs** (les définitions d'itération, de batch et d'epoch sont au chapitre 2, section 3.1).
+Dans les chapitres 1 et 2, chaque itération de la boucle d'entraînement utilisait **toutes** les données d'entraînement : le modèle faisait ses prédictions sur toutes les données, on calculait la loss sur toutes les données, puis on mettait à jour les paramètres une seule fois. Les mots itération, batch et epoch ont été définis au chapitre 2 (section 3.1), mais les données n'ont encore jamais été découpées.
 
-1.1. Trois façons de calculer le gradient
+Avec un grand jeu de données (des milliers d'images, par exemple), ce n'est plus possible : les données ne tiennent pas en mémoire. Dans ce chapitre, on apprend donc à découper les données en **mini-batchs** et à mettre à jour les paramètres après chaque mini-batch.
+
+.. slide::
+
+1.1. Combien de données pour une mise à jour ?
 ~~~~~~~~~~~~~~~~~~~
 
-- **Descente de gradient sur tout le dataset** (*batch gradient descent*) : le gradient est calculé sur toutes les données. La mise à jour est stable, mais lente, et demande beaucoup de mémoire.
-- **Descente de gradient stochastique** (*SGD*) : le gradient est calculé sur un seul exemple à la fois. C'est rapide, mais le gradient est bruité et la loss évolue de façon irrégulière.
-- **Descente de gradient par mini-batchs** : le gradient est calculé sur un petit groupe d'exemples (typiquement 32, 64 ou 128). C'est le compromis utilisé en pratique : rapide, avec un gradient assez stable.
+Avant chaque mise à jour des paramètres, on calcule la loss et son gradient sur une partie plus ou moins grande des données. Prenons 1000 exemples d'entraînement :
 
-💡 Malgré son nom, l'optimiseur ``torch.optim.SGD`` (chapitre 1, section 18) fonctionne avec n'importe quelle taille de batch : c'est la façon dont on découpe les données qui fixe la taille des batchs.
+- **Toutes les données** : la loss et le gradient sont calculés sur les 1000 exemples, donc il y a 1 mise à jour par epoch. C'est ce qu'on a fait dans les chapitres 1 et 2. Le gradient est précis, mais chaque mise à jour est lente et demande beaucoup de mémoire.
+- **Un seul exemple** : la loss et le gradient sont calculés sur un exemple tiré au hasard, donc il y a 1000 mises à jour par epoch. C'est la **descente de gradient stochastique** (*SGD*, de l'anglais *Stochastic Gradient Descent*, stochastique voulant dire aléatoire). Chaque mise à jour est rapide, mais le gradient d'un seul exemple est bruité : la loss évolue de façon irrégulière.
+- **Un mini-batch** : la loss et le gradient sont calculés sur un petit groupe d'exemples (typiquement 32, 64 ou 128). Avec des mini-batchs de 100 exemples, il y a 10 mises à jour par epoch. C'est le compromis utilisé en pratique, et ce qu'on fera à partir de maintenant : les mises à jour sont rapides et le gradient est assez stable.
+
+💡 L'optimiseur ``torch.optim.SGD`` (chapitre 1, section 18) porte le nom de la descente de gradient stochastique, mais il ne choisit pas les données : il met à jour les paramètres à partir du gradient qu'on lui donne. Dans les chapitres 1 et 2, c'était le gradient calculé sur toutes les données ; dans ce chapitre, ce sera celui d'un mini-batch.
 
 .. slide::
 
