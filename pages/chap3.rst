@@ -83,9 +83,11 @@ Découper les données en batchs à la main est fastidieux : il faut mélanger l
 📖 2. Datasets et DataLoaders
 ----------------------
 
+Dans les sections 2 et 3, on reste sur des problèmes de **régression**, comme aux chapitres 1 et 2 : pour chaque donnée $$x$$, le modèle doit prédire une **valeur attendue** $$y$$ (*target*), qui est un nombre réel. La classification commence à la section 4.
+
 PyTorch sépare deux rôles :
 
-- un ``Dataset`` renvoie **une** donnée et son label à la fois ;
+- un ``Dataset`` renvoie **une** donnée et sa valeur attendue à la fois ;
 - un ``DataLoader`` regroupe ces données en **batchs**, en les mélangeant si on le demande.
 
 2.1. Des tenseurs déjà prêts : ``TensorDataset``
@@ -98,22 +100,23 @@ Si vos données sont déjà dans des tenseurs, ``TensorDataset`` crée le ``Data
    import torch
    from torch.utils.data import TensorDataset
 
-   X = torch.randn(1000, 4)          # 1000 données décrites par 4 valeurs
-   y = torch.randint(0, 3, (1000,))  # 1000 labels entre 0 et 2
+   X = torch.randn(1000, 4)         # 1000 données décrites par 4 valeurs
+   # valeur attendue : ici, la somme des 4 valeurs de chaque donnée
+   y = X.sum(dim=1, keepdim=True)   # torch.Size([1000, 1])
 
    dataset = TensorDataset(X, y)
-   print(len(dataset))               # 1000
+   print(len(dataset))              # 1000
 
-   x0, y0 = dataset[0]               # la donnée n°0 et son label
-   print(x0.shape)                   # torch.Size([4])
-   print(y0)                         # un label entre 0 et 2, par exemple tensor(2)
+   x0, y0 = dataset[0]              # la donnée n°0 et sa valeur attendue
+   print(x0.shape)                  # torch.Size([4])
+   print(y0.shape)                  # torch.Size([1]) : un seul nombre à prédire
 
 .. slide::
 
 2.2. Créer sa propre classe ``Dataset``
 ~~~~~~~~~~~~~~~~~~~
 
-Quand les données sont dans des fichiers, on écrit une classe qui hérite de ``Dataset``. Elle doit définir deux méthodes : ``__len__``, qui renvoie le nombre de données, et ``__getitem__``, qui renvoie la donnée n°``idx`` et son label. L'option ``preload`` permet de charger toutes les données en mémoire (RAM) dès la création, au lieu de lire chaque fichier au moment où on en a besoin :
+Quand les données sont dans des fichiers, on écrit une classe qui hérite de ``Dataset``. Elle doit définir deux méthodes : ``__len__``, qui renvoie le nombre de données, et ``__getitem__``, qui renvoie la donnée n°``idx`` et sa valeur attendue. L'option ``preload`` permet de charger toutes les données en mémoire (RAM) dès la création, au lieu de lire chaque fichier au moment où on en a besoin :
 
 .. code-block:: python
 
@@ -121,9 +124,9 @@ Quand les données sont dans des fichiers, on écrit une classe qui hérite de `
    from torch.utils.data import Dataset
 
    class MonDataset(Dataset):  # hérite de Dataset
-       def __init__(self, data_paths, labels, transform=None, preload=False):
+       def __init__(self, data_paths, targets, transform=None, preload=False):
            self.data_paths = data_paths  # liste des chemins vers les fichiers
-           self.labels = labels          # liste des labels correspondants
+           self.targets = targets        # valeurs attendues correspondantes
            self.transform = transform    # transformation à appliquer (optionnel)
            self.preload = preload        # True : données en RAM dès la création
            if preload:
@@ -141,7 +144,7 @@ Quand les données sont dans des fichiers, on écrit une classe qui hérite de `
                x = torch.load(self.data_paths[idx])  # lu sur le disque
            if self.transform:
                x = self.transform(x)
-           return x, self.labels[idx]
+           return x, self.targets[idx]
 
 .. slide::
 
@@ -154,12 +157,12 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
        torch.save(torch.randn(4), f'donnee_{i}.pt')
 
    data_paths = ['donnee_0.pt', 'donnee_1.pt', 'donnee_2.pt']
-   labels = [0, 1, 2]
+   targets = torch.tensor([[0.5], [1.2], [-0.3]])  # une valeur attendue par donnée
 
-   mon_dataset = MonDataset(data_paths, labels)
-   print(len(mon_dataset))  # 3
-   x, label = mon_dataset[1]  # appelle __getitem__(1)
-   print(x.shape, label)    # torch.Size([4]) 1
+   mon_dataset = MonDataset(data_paths, targets)
+   print(len(mon_dataset))    # 3
+   x1, y1 = mon_dataset[1]    # appelle __getitem__(1)
+   print(x1.shape, y1)        # torch.Size([4]) tensor([1.2000])
 
 .. slide::
 
@@ -176,8 +179,8 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
    def ajouter_bruit(x):
        return x + 0.01 * torch.randn_like(x)  # léger bruit aléatoire
 
-   train_dataset = MonDataset(data_paths, labels, transform=ajouter_bruit)
-   x, label = train_dataset[1]  # x change un peu à chaque appel
+   train_dataset = MonDataset(data_paths, targets, transform=ajouter_bruit)
+   x1, y1 = train_dataset[1]  # x1 change un peu à chaque appel, pas y1
 
 Exemples d'augmentation :
 
@@ -211,7 +214,7 @@ Le ``DataLoader`` prend un ``Dataset`` et fournit les batchs : il découpe et m�
 
    print(len(loader))  # 32 batchs : 31 batchs de 32 données + 1 batch de 8
    for x_batch, y_batch in loader:
-       print(x_batch.shape, y_batch.shape)  # torch.Size([32, 4]) torch.Size([32])
+       print(x_batch.shape, y_batch.shape)  # torch.Size([32, 4]) torch.Size([32, 1])
        break  # on n'affiche que le premier batch
 
 .. slide::
@@ -248,7 +251,7 @@ Pour vérifier qu'un modèle généralise, on découpe les données en trois ens
    from torch.utils.data import TensorDataset, DataLoader, random_split
 
    X = torch.randn(1000, 4)
-   y = torch.randint(0, 3, (1000,))
+   y = X.sum(dim=1, keepdim=True)  # valeur attendue : la somme des 4 valeurs
    dataset = TensorDataset(X, y)
 
    # 70 % train, 15 % validation, 15 % test
@@ -484,7 +487,7 @@ Avec PyTorch, on n'ajoute **pas** de softmax à la fin du modèle : la fonction 
 
 .. slide::
 
-**Vocabulaire** : les valeurs qui décrivent une donnée sont ses **caractéristiques**, et la classe à prédire est son **étiquette** (*label*). Par exemple, une fleur d'iris (TP de ce chapitre) est décrite par 4 caractéristiques : la longueur et la largeur de ses sépales et de ses pétales.
+**Vocabulaire** : les valeurs qui décrivent une donnée sont ses **caractéristiques**, et la classe à prédire est son **étiquette** (*label*). L'étiquette est la valeur attendue d'un problème de classification : le ``Dataset`` renvoie alors un numéro de classe, au lieu d'un nombre réel comme à la section 2. Par exemple, une fleur d'iris (TP de ce chapitre) est décrite par 4 caractéristiques : la longueur et la largeur de ses sépales et de ses pétales.
 
 Pour une image couleur de taille 3×100×100, on a 3 × 100 × 100 = 30 000 valeurs d'entrée. Parler de « caractéristiques » est ici un abus de langage : la donnée est brute, et la valeur d'un pixel seul n'apporte presque rien pour résoudre la tâche.
 
