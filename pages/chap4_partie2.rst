@@ -467,7 +467,7 @@ Pour voir l'effet de l'augmentation, on applique 6 fois ``augmentation`` à la m
    :width: 100%
    :alt: Augmentations aléatoires
 
-   **Figure 14** : Exemple de résultat du code ci-dessus (les tirages sont aléatoires, votre figure sera différente). À chaque époque, le réseau voit ainsi une version légèrement différente de chaque image d'entraînement.
+   **Figure 14** : Exemple de résultat du code ci-dessus (les tirages sont aléatoires, votre figure sera différente). À chaque epoch, le réseau voit ainsi une version légèrement différente de chaque image d'entraînement.
 
 .. slide::
 

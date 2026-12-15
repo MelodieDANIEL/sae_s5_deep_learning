@@ -39,7 +39,7 @@ Pour des cas simples avec **1 seul objet par image**, on peut utiliser une appro
 
 Comme au chapitre 5 (section 3.3), le modèle est construit avec deux blocs ``nn.Sequential`` :
 
-- un bloc ``convolutions`` (4 couches Conv2D + ReLU + MaxPool), appelé *backbone* en anglais, qui extrait les caractéristiques de l'image ;
+- un bloc ``convolutions`` (4 couches Conv2D + ReLU + MaxPool), appelé *backbone* en anglais, qui détecte les motifs de l'image ;
 - un bloc ``regression`` (2 couches fully-connected), appelé *head* en anglais, qui remplace le bloc ``classification`` du chapitre 5 et prédit directement les 4 coordonnées normalisées.
 
 Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : $$224→112→56→28→14$$ ; les cartes de caractéristiques finales font donc $$14×14$$. Si vous changez la taille d'entrée ou le nombre de couches de pooling, cette taille changera, et donc aussi la taille d'entrée de la première couche ``nn.Linear``.
@@ -227,7 +227,7 @@ Comme au chapitre 5, chaque batch contient maintenant un tenseur d'images et un 
                loss = criterion(outputs, boxes)
                val_loss += loss.item()
        
-       # Moyennes sur l'époque
+       # Moyennes sur l'epoch
        train_loss /= len(train_loader)      # loss moyenne par batch (chapitre 3)
        val_loss /= len(val_loader)
        history['train_loss'].append(train_loss)

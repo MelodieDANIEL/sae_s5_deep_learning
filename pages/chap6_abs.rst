@@ -46,7 +46,7 @@ Résumé des concepts clés du chapitre 6
 
 **CNN de régression** (``SimpleBBoxRegressor``, **un seul objet** par image) :
 
-- Bloc ``convolutions`` (*backbone*) qui extrait les caractéristiques, puis bloc ``regression`` (*head*) qui prédit 4 valeurs ``(x_center, y_center, w, h)`` entre 0 et 1 (``nn.Sigmoid``)
+- Bloc ``convolutions`` (*backbone*) qui détecte les motifs de l'image, puis bloc ``regression`` (*head*) qui prédit 4 valeurs ``(x_center, y_center, w, h)`` entre 0 et 1 (``nn.Sigmoid``)
 - Loss ``nn.MSELoss()``, optimiseur Adam, même boucle train/val qu'au chapitre 5
 - **IoU** (*Intersection over Union*) = aire de l'intersection / aire de l'union des deux boîtes : 0 si elles sont disjointes, 1 si elles sont identiques. Une prédiction est correcte si IoU ≥ 0.5
 

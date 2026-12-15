@@ -1,7 +1,7 @@
 
 .. slide::
 
-Chapitre 1 - Introduction à PyTorch et Optimisation de Modèles (partie 2)
+Chapitre 1 — Introduction à PyTorch et Optimisation de Modèles (partie 2)
 ================
 
 🎯 Objectifs du Chapitre
@@ -84,10 +84,10 @@ Pour utiliser la fonction MSE dans PyTorch, on peut utiliser la classe ``nn.MSEL
     y_pred = torch.tensor([2.5, 2.7, 4.2])
 
     # Définition de la fonction de perte MSE
-    loss_fn = nn.MSELoss()
+    criterion = nn.MSELoss()
 
     # Calcul de la perte
-    loss = loss_fn(y_pred, y_true)
+    loss = criterion(y_pred, y_true)
     print(loss)
 
 .. slide::
@@ -229,7 +229,7 @@ On reprend le modèle simple :
     optimizer = optim.SGD([a], lr=0.1)
 
     # Fonction de perte : MSE
-    loss_fn = nn.MSELoss()
+    criterion = nn.MSELoss()
 
     for i in range(10):
         # 1. Remettre les gradients à zéro avant de recalculer
@@ -239,7 +239,7 @@ On reprend le modèle simple :
         y_pred = a * x
         
         # 3. Calcul de la perte avec MSE
-        loss = loss_fn(y_pred, y)
+        loss = criterion(y_pred, y)
         
         # 4. Calcul automatique des gradients
         loss.backward()
@@ -324,12 +324,12 @@ Dans PyTorch, Adam est implémenté via ``torch.optim.Adam`` :
     optimizer = torch.optim.Adam([a], lr=0.1)
 
     # Fonction de perte : MSE
-    loss_fn = nn.MSELoss()
+    criterion = nn.MSELoss()
 
     for i in range(50):
         optimizer.zero_grad()  # remise à zéro des gradients
         y_pred = a * x
-        loss = loss_fn(y_pred, y)  # perte MSE
+        loss = criterion(y_pred, y)  # perte MSE
         loss.backward()  # calcul automatique des gradients
         optimizer.step()  # mise à jour du paramètre
         

@@ -54,7 +54,7 @@ avec $$y= \sigma(x_1*w_1 + x_2*w_2 + ...+ x_i*w_i + ... + x_n*w_n + b)$$
 
 💡 **Intuition :**
 
-    - Chaque poids $$w_i$$ mesure l’importance de la caractéristique $$x_i$$.  
+    - Chaque poids $$w_i$$ mesure l’importance de l'entrée $$x_i$$.  
     - Le biais $$b$$ déplace la frontière de décision.  
     - La fonction d’activation permet d’introduire de la non-linéarité, indispensable pour modéliser des relations complexes mais nous en parlerons plus en détails par la suite.  
 
@@ -154,13 +154,13 @@ Pour créer un perceptron simple dans PyTorch, on peut utiliser la fonction ``Li
     model = nn.Linear(2, 1, bias=True)
 
     # Loss function et optimiseur
-    loss_fc = nn.MSELoss()
+    criterion = nn.MSELoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
 
     # Entraînement
     for _ in range(500):
         optimizer.zero_grad()
-        loss = loss_fc(model(X), y)
+        loss = criterion(model(X), y)
         loss.backward()
         optimizer.step()
 
@@ -212,14 +212,14 @@ Voici quatre fonctions d’activation couramment utilisées :
 2.3. Les fonctions d'activation dans PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans PyTorch, les fonctions d'activation existent sous forme de fonctions dans ``torch`` :
+Dans PyTorch, les fonctions d'activation sont disponibles dans ``torch`` :
 
 1. **Sigmoïde** : ``torch.sigmoid(x)``
 2. **Tanh** : ``torch.tanh(x)``
 3. **ReLU** : ``torch.relu(x)``
 4. **Softmax** : ``torch.softmax(x, dim=1)``
 
-Elles existent aussi sous forme de couches dans ``torch.nn`` (``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()``, ``nn.Softmax(dim=1)``), que l'on utilise pour construire les réseaux (section 2.5 et section 5).
+Pour construire un réseau (sections 2.5 et 5), on les utilise plutôt sous forme de couches, disponibles dans ``torch.nn`` : ``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()`` et ``nn.Softmax(dim=1)``.
 
 
 .. slide::
@@ -295,11 +295,11 @@ On peut choisir la fonction d’activation en fonction de plusieurs critères: l
 
 Lorsqu’on entraîne un modèle de machine learning, il est nécessaire de présenter plusieurs fois l’ensemble des données d’apprentissage $$x$$ au modèle afin d’ajuster correctement ses paramètres.
 
-3.1 Définitions
+3.1. Définitions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **Itération** : mise à jour des paramètres du modèle après avoir traité un seul exemple ou un mini-batch.  
-- **Batch / mini-batch** : sous-ensemble d’exemples utilisé pour calculer la descente de grandient et la mise à jour des paramètres.  
+- **Batch / mini-batch** : sous-ensemble d’exemples utilisé pour calculer la descente de gradient et la mise à jour des paramètres.  
 - **Epoch** : passage complet sur toutes les données d’apprentissage.  
 
 **Exemple** :
@@ -307,7 +307,7 @@ Lorsqu’on entraîne un modèle de machine learning, il est nécessaire de pré
 Si vous disposez de 1000 exemples et que vous utilisez des mini-batchs de 100 exemples chacun, une epoch correspond à 10 itérations (1000 ÷ 100). Après chaque epoch, chaque exemple de l’ensemble d’apprentissage a été utilisé exactement une fois pour mettre à jour les paramètres du modèle.
 
 .. slide::
-3.2 Pourquoi effectuer plusieurs epochs ?
+3.2. Pourquoi effectuer plusieurs epochs ?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Au début de l’entraînement, le modèle commet souvent de grandes erreurs.  Chaque epoch permet aux poids et aux biais de s’ajuster progressivement, améliorant ainsi les prédictions. En pratique, plusieurs dizaines ou centaines d’epochs sont souvent nécessaires pour que la loss se stabilise et que le modèle converge vers une bonne solution.
@@ -380,12 +380,13 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
     print(X_stdized)
 
     # Standardisation avec BatchNorm1d
+    # num_features : nombre de valeurs par donnée (ici 2, les 2 colonnes de X)
     batchnorm = nn.BatchNorm1d(num_features=2, affine=False)
     X_stdized_bn = batchnorm(X)
     print("\nStandardisation avec BatchNorm1d :")
     print(X_stdized_bn)
 
-Les deux résultats diffèrent légèrement (±1 contre ±1.22) : ``X.std()`` divise par $$n - 1$$ (écart-type corrigé), alors que ``BatchNorm1d`` divise par $$n$$. Avec ``X.std(dim=0, unbiased=False)``, la standardisation manuelle donne exactement le même résultat que ``BatchNorm1d``.
+💡 Pourquoi obtient-on ±1 dans un cas et ±1.22 dans l'autre ? Pour calculer l'écart-type, ``X.std()`` divise par $$n - 1$$, alors que ``BatchNorm1d`` divise par $$n$$. Pour obtenir les mêmes valeurs à la main, il suffit d'écrire ``X.std(dim=0, unbiased=False)``.
 
 .. slide::
 4.5. Normalisation vs. Standardisation
@@ -433,7 +434,7 @@ Les réseaux de neurones multi-couches (MLP, de l'anglais Multi-Layer Perceptron
 - **Une couche** d'un MLP se compose d'un ensemble de perceptrons. Chaque perceptron (aussi appelé neurone) reçoit les mêmes entrées et produit une sortie individuelle. La combinaison des sorties de tous les perceptrons forme le vecteur de sortie de la couche. Chaque couche peut être dense (fully connected en anglais). Dans ce cas, la couche relie tous les neurones de la couche précédente à tous les neurones de la couche suivante.
   
 - Il existe plusieurs types de couches :
-  - **La couche d'entrée** reçoit les features du dataset et les transmet à la première couche cachée.
+  - **La couche d'entrée** reçoit les données du dataset et les transmet à la première couche cachée.
   - **Les couches cachées** transforment les données grâce à des combinaisons linéaires + fonctions d’activation non-linéaires.
   - **La couche de sortie** produit la sortie finale du réseau (par exemple, une probabilité pour la classification binaire).
 
@@ -478,7 +479,7 @@ Exemple minimal d’un réseau de neurones pour une régression 1D avec un MLP �
 💡 Remarques :  
 
     - La première couche transforme l’entrée en un vecteur de dimension 10.
-    - La deuxième couche réduit ce vecteur à 5 dimensions, permettant au réseau de combiner et transformer les features.
+    - La deuxième couche réduit ce vecteur à 5 dimensions, permettant au réseau de combiner et transformer les valeurs d'entrée.
     - Chaque couche cachée est suivie d’une fonction d’activation capturant la non-linéarité. 
     - La couche finale produit la sortie finale du réseau.
 
@@ -600,12 +601,12 @@ Exemple minimal en PyTorch avec une seule couche cachée et une activation non-l
 
     # Optimiseur et fonction de perte
     optimizer = optim.Adam(model.parameters(), lr=0.05)
-    fc_loss = nn.MSELoss()
+    criterion = nn.MSELoss()
 
     # Entraînement
     for epoch in range(5000):
         y_pred = model(X)
-        loss = fc_loss(y_pred, y)
+        loss = criterion(y_pred, y)
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
@@ -712,8 +713,10 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
        preds_no_std = model_no_std(X_test)
        preds_std = model_std(X_test_std)
 
-   print("Prédictions finales (Sans standardisation) :", preds_no_std.squeeze().tolist())
-   print("Prédictions finales (Avec standardisation)  :", preds_std.squeeze().tolist())
+   print("Prédictions finales (Sans standardisation) :")
+   print(preds_no_std.squeeze().tolist())
+   print("Prédictions finales (Avec standardisation) :")
+   print(preds_std.squeeze().tolist())
 
    # Visualisation
    plt.scatter(X, y, color='black', label='Données')
@@ -755,7 +758,8 @@ On vous donne les données suivantes :
     torch.manual_seed(0)
 
     X = torch.linspace(-3, 3, 100).unsqueeze(1)
-    y_true = torch.sin(2*X) + 0.1 * torch.randn(X.size())  # fonction sinusoïdale bruitée
+    # fonction sinusoïdale bruitée
+    y_true = torch.sin(2*X) + 0.1 * torch.randn(X.size())
 
 **Objectif :** Comparer deux modèles pour approximer la fonction :
 
@@ -765,7 +769,7 @@ On vous donne les données suivantes :
 
     - Implémenté sous forme de classe ``nn.Module``  
     - 2 couches cachées de 10 neurones chacune avec ``ReLU`` pour l'activation
-    - Entrée : 1 feature, sortie : 1 prédiction
+    - Entrée : 1 valeur, sortie : 1 prédiction
 
 **Consigne :** Écrire un programme qui :
 .. step:: 

@@ -24,7 +24,7 @@ Chapitre 2 — Perceptron multi-couches (partie 2)
 📖 6. Broadcasting
 ----------------------------
 
-6.1 Qu'est-ce que le broadcasting ?
+6.1. Qu'est-ce que le broadcasting ?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Le broadcasting est un mécanisme qui permet à PyTorch de faire des opérations entre tenseurs de dimensions différentes sans avoir à écrire de boucles. C'est comme cela qu'est fait l'opération de centrage des données (soustraction de la moyenne) dans la standardisation des données.
 
@@ -34,7 +34,7 @@ Le broadcasting est un mécanisme qui permet à PyTorch de faire des opérations
 - Cela permet de vectoriser les calculs et de rendre le code plus simple et rapide.
 
 .. slide::
-6.2 Exemple de broadcasting pour centrer des données
+6.2. Exemple de broadcasting pour centrer des données
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
@@ -140,10 +140,10 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
 - **Choix du nombre d’epochs** :  
   - En regardant le graphique, on peut déterminer à partir de quel epoch la loss se stabilise.  
   - Cela permet de choisir un nombre d’epochs suffisant sans sur-entraîner inutilement le modèle.
-  - Dans cet exemple, la loss du modèle avec standardisation se stabilise à 0 vers 2000 à 3000 epochs (elle vaut encore 30.8 à 500 epochs et 0.005 à 2000 epochs). Celle du modèle sans standardisation ne descend jamais près de 0 : elle se stabilise vers 667. Vous pouvez réduire le nombre d'epochs et vérifier que 3000 epochs suffisent.
+  - Dans cet exemple, la loss du modèle avec standardisation vaut encore 30.8 après 500 epochs, puis 0.005 après 2000 epochs, et elle se stabilise à 0 avant 3000 epochs. Sans standardisation, elle reste bloquée autour de 667. Vous pouvez réduire le nombre d'epochs et vérifier que 3000 epochs suffisent.
 
 .. note::
-    **Remarque** : ces valeurs sont obtenues avec la graine fixée dans le code de la section 5.6 (``torch.manual_seed(0)``). Sans graine, le graphique de la loss varie d'une exécution à l'autre, à cause de l'initialisation aléatoire des poids.
+    **Remarque** : les poids du modèle sont initialisés au hasard. La graine fixée dans le code de la section 5.6 (``torch.manual_seed(0)``) permet de retrouver ces valeurs à chaque exécution. Si vous la retirez, le graphique de la loss changera à chaque fois.
 
 .. slide::
 7.3. Early Stopping
@@ -168,7 +168,7 @@ Pour éviter de trop entraîner le modèle, on peut surveiller la loss et arrêt
     ...
 
 .. slide::
-Comme les deux modèles sont entraînés dans la même boucle, un ``break`` les arrêterait tous les deux en même temps. On entraîne donc chaque modèle seulement tant que son compteur n'a pas atteint ``patience`` : si sa loss ne s'améliore pas pendant ``patience`` epochs, il s'arrête. On sort de la boucle quand les deux modèles sont arrêtés. Voici le code à modifier :
+Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir arrêter l'un et continuer à entraîner l'autre. Pour cela, on compte, pour chaque modèle, le nombre d'epochs sans amélioration de la loss. Quand ce compteur atteint ``patience``, le modèle n'est plus entraîné. La boucle se termine quand les deux modèles sont arrêtés. Modifiez la boucle d'entraînement comme suit :
 
 .. code-block:: python
 
@@ -222,7 +222,8 @@ Comme les deux modèles sont entraînés dans la même boucle, un ``break`` les 
 💡 **Remarque** :  
 
 - Cette méthode simple permet de déterminer un nombre d’epochs approprié automatiquement.  
-- Pour cet exemple (graine 0), le modèle avec standardisation s'arrête à l'epoch 3267, avec une loss $$\approx 0$$. Le modèle sans standardisation s'arrête dès l'epoch 51 : au début de l'entraînement, sa loss fait un grand saut (le pas de la descente de gradient est trop grand pour des données non standardisées), puis elle redescend trop lentement pour repasser sous sa meilleure valeur en moins de 50 epochs. C'est une limite de l'early stopping : une patience trop petite peut arrêter un modèle qui aurait encore pu progresser.
+- Dans cet exemple, le modèle avec standardisation s'arrête à l'epoch 3267, avec une loss $$\approx 0$$, alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
+- Le choix de la patience est donc important : si elle est trop petite, on risque d'arrêter un modèle qui aurait encore pu progresser.
 - Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (chapitre 3, section 3.2).
 
 .. slide::
@@ -307,11 +308,12 @@ Pour tester le profiler, il suffit d'ajouter le code suivant juste après le cod
         loss_std.backward()
 
     # Afficher le profil CPU (temps d'exécution)
-    print("Profil CPU pour le modèle standardisé (une seule passe avant entraînement) :")
+    print("Profil CPU (une seule passe, avant l'entraînement) :")
     print(prof_dummy.key_averages().table(sort_by="cpu_time_total"))
 
     # Afficher le profil GPU (mémoire consommée)
-    print(prof_dummy.key_averages().table(sort_by="self_cuda_memory_usage", row_limit=10))
+    print(prof_dummy.key_averages().table(
+        sort_by="self_cuda_memory_usage", row_limit=10))
 
     ...
 
@@ -345,7 +347,7 @@ Pour tester le profiler, il suffit d'ajouter le code suivant juste après le cod
 ⚖️ Exercice 2 : Comparaison de l'entraînement d'un MLP sur données brutes et standardisées
 ---------------------------
 
-Dans cet exercice, vous allez entraîner un MLP simple sur un jeu de données synthétiques avec deux features ayant des échelles différentes. Vous comparerez les performances lorsque les données sont brutes ou standardisées.
+Dans cet exercice, vous allez entraîner un MLP simple sur un jeu de données synthétiques avec deux variables d'entrée ayant des échelles différentes. Vous comparerez les performances lorsque les données sont brutes ou standardisées.
 
 On vous donne les données suivantes :
 

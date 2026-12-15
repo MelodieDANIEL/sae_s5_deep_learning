@@ -1,7 +1,7 @@
 
 .. slide::
 
-Chapitre 0 - Installation des paquets et bibliothques nécessaires pour le cours
+Chapitre 0 — Installation des paquets et bibliothèques nécessaires pour le cours
 ================
 
 🎯 Objectifs du Chapitre
@@ -45,7 +45,7 @@ C’est une pratique essentielle pour tous les projets en Machine Learning.
 1.2. Installer ``uv``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour créer l'environnement virtuel et y installer les bibliothèques, nous utilisons ``uv``. Cet outil remplace ``python -m venv`` et ``pip``, et il est beaucoup plus rapide. Vérifiez d'abord s'il est installé en tapant la commande suivante dans votre terminal :
+Pour créer l'environnement virtuel et y installer les bibliothèques, nous utilisons ``uv``, un outil rapide qui s'occupe à la fois de l'environnement et des bibliothèques. Vérifiez d'abord s'il est installé en tapant la commande suivante dans votre terminal :
 
 .. code-block:: bash
 
@@ -168,9 +168,9 @@ Cela installera :
 
 .. warning::
 
-   ⚠️ **Avec uv, on n'utilise plus pip**
+   ⚠️ **Installer d'autres bibliothèques**
 
-   L'environnement créé par ``uv`` ne contient pas ``pip``. Dans tout le cours, installez une bibliothèque avec ``uv add nom_de_la_bibliotheque`` (et non ``pip install``), depuis le dossier du projet ``cours_dl/`` ou l'un de ses sous-dossiers.
+   Tout au long du cours, vous installerez de nouvelles bibliothèques avec la commande ``uv add nom_de_la_bibliotheque``, depuis le dossier ``cours_dl/`` ou l'un de ses sous-dossiers. N'utilisez pas ``pip install`` : l'environnement créé par ``uv`` ne contient pas ``pip``, et la bibliothèque serait installée ailleurs.
 
 .. slide::
 2.2. Lister les paquets installés
@@ -386,7 +386,7 @@ Pour démarrer Jupyter Notebook dans le dossier courant, assurez-vous d'avoir ac
         :alt: Espace de travail Jupyter
 
 .. slide::
-3.2 Créer un notebook
+3.2. Créer un notebook
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Cliquez sur **New → Python 3** pour créer un nouveau notebook comme illustré par la figure ci-dessous.  
@@ -404,7 +404,7 @@ Pour démarrer Jupyter Notebook dans le dossier courant, assurez-vous d'avoir ac
 - Vous pouvez aussi ajouter des cellules Markdown pour documenter vos explications.
 
 .. slide::
-3.3 Vérification
+3.3. Vérification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pour vérifier que Jupyter utilise bien votre virtualenv avec PyTorch installé, créez une cellule et tapez :
@@ -423,7 +423,7 @@ Si tout est correct, vous devriez voir la version de PyTorch et l'état de CUDA 
 
 
 .. slide::
-3.4 Renommer le notebook
+3.4. Renommer le notebook
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Pour renommer le notebook, cliquez sur le nom par défaut (généralement ``Untitled``) en haut à gauche, puis entrez un nouveau nom, par exemple ``test_installation.ipynb``.
 Cela vous permettra de garder une trace de vos notebooks et de les organiser facilement.
@@ -441,21 +441,21 @@ Cela vous permettra de garder une trace de vos notebooks et de les organiser fac
 
 Pour approfondir vos connaissances et trouver des réponses rapides, voici quelques ressources fiables et pertinentes pour ce cours :
 
-4.1 PyTorch
+4.1. PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Documentation officielle : `https://pytorch.org/docs/stable/index.html <https://pytorch.org/docs/stable/index.html>`_
 - Tutoriels PyTorch : `https://pytorch.org/tutorials/ <https://pytorch.org/tutorials/>`_
 - Guide “Get Started” avec CUDA : `https://pytorch.org/get-started/locally/ <https://pytorch.org/get-started/locally/>`_ 
 
-4.2 Python
+4.2. Python
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - AOP Python : `https://cgaspard3333.github.io/intro-python/ <https://cgaspard3333.github.io/intro-python/>`_
 - Documentation Python : `https://docs.python.org/3/ <https://docs.python.org/3/>`_
 
 
-4.3 Jupyter Notebook
+4.3. Jupyter Notebook
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Documentation Jupyter : `https://jupyter.org/documentation <https://jupyter.org/documentation>`_
@@ -467,14 +467,14 @@ Pour approfondir vos connaissances et trouver des réponses rapides, voici quelq
 
 `https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Notebook%20Basics.html#keyboard-shortcuts <https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Notebook%20Basics.html#keyboard-shortcuts>`_
 
-4.4 CUDA / NVIDIA
+4.4. CUDA / NVIDIA
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Vérification des pilotes et CUDA : `https://developer.nvidia.com/cuda-toolkit <https://developer.nvidia.com/cuda-toolkit>`_
 - Informations sur les GPU NVIDIA : `https://developer.nvidia.com/cuda-gpus <https://developer.nvidia.com/cuda-gpus>`_
 - Guide d'installation de CUDA : `https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html <https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html>`_
 
-4.5 Communauté et forums
+4.5. Communauté et forums
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Stack Overflow (tag ``python``) : `https://stackoverflow.com/questions/tagged/python <https://stackoverflow.com/questions/tagged/python>`_

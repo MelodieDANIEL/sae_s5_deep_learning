@@ -72,7 +72,7 @@ Résumé des concepts clés du chapitre 5
 **Dataset d'images** :
 
 - Doit implémenter ``__len__`` et ``__getitem__``
-- Charge les images depuis le disque (ou depuis la mémoire avec ``preload``) et applique les transformations dans ``__getitem__``, pour que les augmentations aléatoires changent à chaque époque
+- Charge les images depuis le disque (ou depuis la mémoire avec ``preload``) et applique les transformations dans ``__getitem__``, pour que les augmentations aléatoires changent à chaque epoch
 - ``torchvision.datasets`` fournit des datasets prêts à l'emploi (MNIST, CIFAR-10, etc.)
 - Le ``Dataset`` renvoie **une** image et son label, le ``DataLoader`` les regroupe en **batchs** (``shuffle=True`` pour l'entraînement, ``False`` pour la validation et le test)
 
@@ -90,7 +90,7 @@ Résumé des concepts clés du chapitre 5
 
 - **Sauvegarder les poids** : ``torch.save(model.state_dict(), 'poids.pth')``
 - **Les recharger** : recréer le modèle (mêmes couches), puis ``model.load_state_dict(torch.load('poids.pth'))``
-- **Reprendre un entraînement** : sauvegarder aussi ``optimizer.state_dict()`` et le numéro de l'époque dans un dictionnaire
+- **Reprendre un entraînement** : sauvegarder aussi ``optimizer.state_dict()`` et le numéro de l'epoch dans un dictionnaire
 
 .. slide::
 
@@ -98,6 +98,6 @@ Résumé des concepts clés du chapitre 5
 -------------------
 
 - **Loss** : ``nn.CrossEntropyLoss()``, qui applique elle-même le softmax aux scores
-- **À chaque époque** : ``model.train()`` pour l'entraînement, puis ``model.eval()`` et ``torch.no_grad()`` pour la validation
+- **À chaque epoch** : ``model.train()`` pour l'entraînement, puis ``model.eval()`` et ``torch.no_grad()`` pour la validation
 - **Classe prédite** : avec ``outputs = model(images)`` (un score par classe), ``_, predicted = torch.max(outputs, 1)`` donne la position du plus grand score ; accuracy = 100 × bonnes prédictions / nombre d'images
 - **Meilleur modèle** : on le sauvegarde d'après la validation, puis on le recharge pour l'évaluation finale sur le test, faite **une seule fois**, à la fin

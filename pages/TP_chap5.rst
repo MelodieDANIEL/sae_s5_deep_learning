@@ -583,6 +583,7 @@ Dans cet exercice, vous allez utiliser un modèle pré-entraîné (ResNet18) et 
     
         # Modèle A : poids initialisés aléatoirement
         model_scratch = models.resnet18(weights=None)
+        # in_features : nombre de valeurs en entrée de la couche fc
         model_scratch.fc = nn.Linear(model_scratch.fc.in_features, 10)
         
         # Modèle B : poids appris sur ImageNet (téléchargés automatiquement la 1re fois)

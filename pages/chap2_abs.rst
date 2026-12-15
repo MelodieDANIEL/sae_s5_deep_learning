@@ -66,7 +66,7 @@ Introduisent la **non-linéarité** et influencent la convergence :
 
 - Un **MLP** = plusieurs couches linéaires + fonctions d’activation.
 - **Couches** :
-  - Entrée (features),
+  - Entrée (les données),
   - Cachées (non-linéarité),
   - Sortie (prédiction finale).
 

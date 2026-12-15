@@ -24,22 +24,24 @@ Chapitre 3 — Boucle d'apprentissage complète et classification
 📖 1. Entraîner par mini-batchs
 ----------------------
 
-Dans les chapitres 1 et 2, chaque itération de la boucle d'entraînement utilisait **toutes** les données d'entraînement : le modèle faisait ses prédictions sur toutes les données, on calculait la loss sur toutes les données, puis on mettait à jour les paramètres une seule fois. Les mots itération, batch et epoch ont été définis au chapitre 2 (section 3.1), mais les données n'ont encore jamais été découpées.
+Au chapitre 2, vous avez entraîné un MLP sur 6 points. Avec si peu de données, on peut tout donner au modèle d'un seul coup, à chaque itération. Mais comment faire avec un million d'images ? Elles ne tiendraient pas toutes en mémoire.
 
-Avec un grand jeu de données (des milliers d'images, par exemple), ce n'est plus possible : les données ne tiennent pas en mémoire. Dans ce chapitre, on apprend donc à découper les données en **mini-batchs** et à mettre à jour les paramètres après chaque mini-batch.
+L'idée est de découper les données en petits paquets, les **mini-batchs**, et de mettre à jour les paramètres du modèle après chaque paquet.
+
+🧠 **Rappel** (chapitre 2, section 3.1) : une **itération** est une mise à jour des paramètres, et une **epoch** est un passage complet sur toutes les données.
 
 .. slide::
 
 1.1. Combien de données pour une mise à jour ?
 ~~~~~~~~~~~~~~~~~~~
 
-Avant chaque mise à jour des paramètres, on calcule la loss et son gradient sur une partie plus ou moins grande des données. Prenons 1000 exemples d'entraînement :
+Sur combien de données faut-il calculer la loss avant de mettre à jour les paramètres ? Imaginons un jeu de données de 1000 exemples. Il y a trois possibilités :
 
-- **Toutes les données** : la loss et le gradient sont calculés sur les 1000 exemples, donc il y a 1 mise à jour par epoch. C'est ce qu'on a fait dans les chapitres 1 et 2. Le gradient est précis, mais chaque mise à jour est lente et demande beaucoup de mémoire.
-- **Un seul exemple** : la loss et le gradient sont calculés sur un exemple tiré au hasard, donc il y a 1000 mises à jour par epoch. C'est la **descente de gradient stochastique** (*SGD*, de l'anglais *Stochastic Gradient Descent*, stochastique voulant dire aléatoire). Chaque mise à jour est rapide, mais le gradient d'un seul exemple est bruité : la loss évolue de façon irrégulière.
-- **Un mini-batch** : la loss et le gradient sont calculés sur un petit groupe d'exemples (typiquement 32, 64 ou 128). Avec des mini-batchs de 100 exemples, il y a 10 mises à jour par epoch. C'est le compromis utilisé en pratique, et ce qu'on fera à partir de maintenant : les mises à jour sont rapides et le gradient est assez stable.
+- **Toutes les données** : on calcule la loss sur les 1000 exemples, puis on met à jour les paramètres. Cela fait une seule mise à jour par epoch. C'est la méthode des chapitres 1 et 2 : le gradient est précis, mais chaque mise à jour est lente et demande beaucoup de mémoire.
+- **Un seul exemple** : on tire un exemple au hasard, on calcule la loss, puis on met à jour les paramètres. Cela fait 1000 mises à jour par epoch. C'est la **descente de gradient stochastique** (SGD de l'anglais *Stochastic Gradient Descent*), « stochastique » signifiant « aléatoire ». Chaque mise à jour est très rapide, mais un seul exemple donne un gradient peu fiable (bruité) : la loss monte et descend au lieu de diminuer régulièrement.
+- **Un mini-batch** : on calcule la loss sur un petit groupe d'exemples. Avec des mini-batchs de 100 exemples, cela fait 10 mises à jour par epoch. C'est un bon compromis entre les deux premières méthodes, et c'est la plus utilisée en pratique, avec en général des mini-batchs de 32, 64 ou 128 exemples.
 
-💡 L'optimiseur ``torch.optim.SGD`` (chapitre 1, section 18) porte le nom de la descente de gradient stochastique, mais il ne choisit pas les données : il met à jour les paramètres à partir du gradient qu'on lui donne. Dans les chapitres 1 et 2, c'était le gradient calculé sur toutes les données ; dans ce chapitre, ce sera celui d'un mini-batch.
+💡 Malgré son nom, l'optimiseur ``torch.optim.SGD`` (chapitre 1, section 18) fonctionne dans les trois cas : il utilise le gradient qui vient d'être calculé, que ce soit sur un exemple, sur un mini-batch ou sur toutes les données.
 
 .. slide::
 
@@ -83,12 +85,12 @@ Découper les données en batchs à la main est fastidieux : il faut mélanger l
 📖 2. Datasets et DataLoaders
 ----------------------
 
-Dans les sections 2 et 3, on reste sur des problèmes de **régression**, comme aux chapitres 1 et 2 : pour chaque donnée $$x$$, le modèle doit prédire une **valeur attendue** $$y$$ (*target*), qui est un nombre réel. La classification commence à la section 4.
+Un jeu de données est une liste d'exemples. Chaque exemple contient une donnée $$x$$ et la **valeur attendue** $$y$$ (*target* en anglais), c'est-à-dire ce que le modèle doit apprendre à prédire. En **régression**, comme dans les exemples ci-dessous, $$y$$ est un nombre réel : un prix, une température, etc. En **classification** (section 4), ce sera le numéro d'une classe.
 
-PyTorch sépare deux rôles :
+Dans les deux cas, PyTorch organise les données avec les mêmes outils :
 
-- un ``Dataset`` renvoie **une** donnée et sa valeur attendue à la fois ;
-- un ``DataLoader`` regroupe ces données en **batchs**, en les mélangeant si on le demande.
+- ``Dataset`` renvoie **un** exemple à la fois : une donnée et sa valeur attendue ;
+- ``DataLoader`` regroupe ces exemples en **batchs**, en les mélangeant si on le demande.
 
 2.1. Des tenseurs déjà prêts : ``TensorDataset``
 ~~~~~~~~~~~~~~~~~~~
@@ -101,8 +103,9 @@ Si vos données sont déjà dans des tenseurs, ``TensorDataset`` crée le ``Data
    from torch.utils.data import TensorDataset
 
    X = torch.randn(1000, 4)         # 1000 données décrites par 4 valeurs
-   # valeur attendue : ici, la somme des 4 valeurs de chaque donnée
-   y = X.sum(dim=1, keepdim=True)   # torch.Size([1000, 1])
+   # valeur attendue : par exemple ici, la somme des 4 valeurs de chaque donnée
+   y = X.sum(dim=1)                 # torch.Size([1000])
+   y = y.unsqueeze(1)               # torch.Size([1000, 1]) : une valeur par donnée
 
    dataset = TensorDataset(X, y)
    print(len(dataset))              # 1000
@@ -116,7 +119,12 @@ Si vos données sont déjà dans des tenseurs, ``TensorDataset`` crée le ``Data
 2.2. Créer sa propre classe ``Dataset``
 ~~~~~~~~~~~~~~~~~~~
 
-Quand les données sont dans des fichiers, on écrit une classe qui hérite de ``Dataset``. Elle doit définir deux méthodes : ``__len__``, qui renvoie le nombre de données, et ``__getitem__``, qui renvoie la donnée n°``idx`` et sa valeur attendue. L'option ``preload`` permet de charger toutes les données en mémoire (RAM) dès la création, au lieu de lire chaque fichier au moment où on en a besoin :
+Le plus souvent, les données sont enregistrées dans des fichiers. Dans ce cas, on écrit sa propre classe, qui hérite de ``Dataset`` et qui définit deux méthodes :
+
+- ``__len__`` renvoie le nombre de données ;
+- ``__getitem__`` renvoie la donnée n°``idx`` et sa valeur attendue.
+
+Avec l'option ``preload``, toutes les données sont chargées en mémoire (RAM) dès la création, au lieu d'être lues une par une dans les fichiers :
 
 .. code-block:: python
 
@@ -174,6 +182,8 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
 1. **Le prétraitement**, pour toutes les données : par exemple standardiser les valeurs (chapitre 2, section 4).
 2. **L'augmentation de données**, uniquement pour l'entraînement : modifier chaque donnée au hasard, pour que le modèle voie des versions un peu différentes à chaque epoch. Le modèle apprend ainsi à ne pas dépendre de petites variations, et il généralise mieux.
 
+📌 Voici seulement un premier aperçu, avec un exemple très simple. Les transformations seront étudiées en détail au chapitre 4 (section 5), où vous les appliquerez à des images.
+
 .. code-block:: python
 
    def ajouter_bruit(x):
@@ -185,7 +195,7 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
 Exemples d'augmentation :
 
 - pour des tableaux de nombres : ajouter un léger bruit (*jittering*), remplacer une valeur par celle d'une autre donnée (*swap noise*), combiner deux exemples (*mixup*), masquer des colonnes en les remplaçant par 0 ou par leur moyenne ;
-- pour des images : rotation, retournement, recadrage, changement de luminosité, effacement d'une zone (*cutout*). Les transformations d'images sont détaillées au chapitre 4, section 5.
+- pour des images : rotation, retournement, recadrage, changement de luminosité, effacement d'une zone (*cutout*).
 
 .. slide::
 
@@ -216,6 +226,11 @@ Le ``DataLoader`` prend un ``Dataset`` et fournit les batchs : il découpe et m�
    for x_batch, y_batch in loader:
        print(x_batch.shape, y_batch.shape)  # torch.Size([32, 4]) torch.Size([32, 1])
        break  # on n'affiche que le premier batch
+
+💡 **Que se passe-t-il quand le dernier batch est incomplet ?**
+
+- Avec ``drop_last=False`` (valeur par défaut), il est utilisé comme les autres, mais il est plus petit : ici, le dernier batch est de taille [8, 4] au lieu de [32, 4]. Le modèle accepte n'importe quelle taille de batch, donc il n'y a rien à changer dans le code. Toutes les données sont utilisées à chaque epoch, mais la dernière mise à jour repose sur 8 exemples seulement : son gradient est plus bruité.
+- Avec ``drop_last=True``, il est ignoré : il reste 31 batchs de 32 données, et 8 données ne sont pas utilisées pendant cette epoch. Avec ``shuffle=True``, ce ne sont pas les mêmes à chaque epoch.
 
 .. slide::
 
@@ -251,7 +266,7 @@ Pour vérifier qu'un modèle généralise, on découpe les données en trois ens
    from torch.utils.data import TensorDataset, DataLoader, random_split
 
    X = torch.randn(1000, 4)
-   y = X.sum(dim=1, keepdim=True)  # valeur attendue : la somme des 4 valeurs
+   y = X.sum(dim=1).unsqueeze(1)  # valeur attendue : la somme des 4 valeurs
    dataset = TensorDataset(X, y)
 
    # 70 % train, 15 % validation, 15 % test
@@ -274,14 +289,14 @@ Pour vérifier qu'un modèle généralise, on découpe les données en trois ens
 Certaines couches ne se comportent pas de la même façon pendant l'entraînement et pendant l'évaluation. C'est le cas du *dropout* : pendant l'entraînement, il « éteint » au hasard une partie des neurones pour limiter le surapprentissage ; pendant l'évaluation, il ne fait rien. On indique donc au modèle dans quel mode il est :
 
 - ``model.train()`` avant la phase d'entraînement ;
-- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 12.3) : les poids ne sont pas mis à jour, donc inutile de calculer les gradients, ce qui économise du temps et de la mémoire.
+- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 12.3) : comme les poids ne sont pas mis à jour, il est inutile de calculer les gradients, et on économise du temps et de la mémoire.
 
 .. slide::
 
 3.2. Assembler le tout
 ~~~~~~~~~~~~~~~~~~~
 
-Nous avons maintenant tous les éléments d'une boucle d'entraînement complète (Figure 1) : des ``Dataset`` découpés en train, validation et test, des ``DataLoader`` qui fournissent les batchs, un modèle, une fonction de coût et un optimiseur.
+Nous avons maintenant tous les éléments d'une boucle d'entraînement complète (Figure 1) : des ``Dataset`` découpés en train, validation et test, des ``DataLoader`` qui fournissent les batchs, un modèle, une fonction de perte et un optimiseur.
 
 .. figure:: images/loop.png
    :align: center
@@ -292,7 +307,7 @@ Nous avons maintenant tous les éléments d'une boucle d'entraînement complète
 
 .. slide::
 
-Voici un exemple complet sur un problème de régression comme au chapitre 2 : retrouver la droite $$y = 2x + 1$$ à partir de points bruités. On prépare d'abord les données, le modèle, la fonction de coût et l'optimiseur :
+Prenons un problème de régression proche de celui du chapitre 2 : retrouver la droite $$y = 2x + 1$$ à partir de points bruités. La première étape consiste à préparer les données, le modèle, la fonction de perte et l'optimiseur :
 
 .. code-block:: python
 
@@ -316,7 +331,7 @@ Voici un exemple complet sur un problème de régression comme au chapitre 2 : r
    val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
    test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
 
-   # Modèle, fonction de coût et optimiseur (chapitre 2)
+   # Modèle, fonction de perte et optimiseur (chapitre 2)
    model = nn.Sequential(
        nn.Linear(1, 16),
        nn.ReLU(),
@@ -327,7 +342,7 @@ Voici un exemple complet sur un problème de régression comme au chapitre 2 : r
 
 .. slide::
 
-À chaque epoch, on enchaîne une phase d'entraînement et une phase de validation. Le test n'est fait qu'une fois, à la fin :
+Vient ensuite la boucle d'entraînement. À chaque epoch, on enchaîne une phase d'entraînement et une phase de validation. Le test, lui, n'est fait qu'une seule fois, à la fin :
 
 .. code-block:: python
 
@@ -351,7 +366,8 @@ Voici un exemple complet sur un problème de régression comme au chapitre 2 : r
        with torch.no_grad():
            for x_batch, y_batch in val_loader:
                outputs = model(x_batch)
-               val_loss += criterion(outputs, y_batch).item()
+               loss = criterion(outputs, y_batch)
+               val_loss += loss.item()
 
        # loss moyenne par batch : somme des loss des batchs / nombre de batchs
        train_loss /= len(train_loader)
@@ -364,11 +380,13 @@ Voici un exemple complet sur un problème de régression comme au chapitre 2 : r
    test_loss = 0.0
    with torch.no_grad():
        for x_batch, y_batch in test_loader:
-           test_loss += criterion(model(x_batch), y_batch).item()
+           outputs = model(x_batch)
+           loss = criterion(outputs, y_batch)
+           test_loss += loss.item()
    test_loss /= len(test_loader)
    print(f"Test Loss: {test_loss:.4f}")  # environ 0.01 = 0.1², le carré du bruit
 
-💡 Le meilleur modèle est celui de l'epoch qui a la plus petite loss de **validation** (sauvegarde des poids : chapitre 5, section 5). On peut aussi arrêter l'entraînement quand la loss de validation ne baisse plus (early stopping, chapitre 2, section 7.3).
+💡 Quel modèle garder à la fin ? Celui de l'epoch qui a la plus petite loss de **validation** : vous verrez au chapitre 5 (section 5) comment sauvegarder ses poids. On peut aussi arrêter l'entraînement dès que la loss de validation ne baisse plus : c'est l'early stopping, vu au chapitre 2 (section 7.3).
 
 .. slide::
 
@@ -388,9 +406,9 @@ En Deep Learning, ces méthodes sont rarement utilisées : elles demandent d'ent
 📖 4. Qu'est-ce que la classification ?
 ----------------------
 
-En **régression** (chapitre 1, section 15), le modèle prédit une valeur continue : on cherche une courbe qui passe au plus près des points. En **classification**, il prédit une **classe**, c'est-à-dire une catégorie : on cherche la ou les frontières qui séparent les classes.
+Jusqu'à présent, nos modèles prédisaient un nombre : c'est la **régression** (chapitre 1, section 15), où l'on cherche une courbe qui passe au plus près des points. Mais comment reconnaître un chien, un oiseau ou un chat sur une photo ? La réponse n'est plus un nombre, mais une catégorie, que l'on appelle une **classe**. C'est un problème de **classification** : on cherche la ou les frontières qui séparent les classes.
 
-En réalité, un modèle de classification ne prédit pas directement une classe, mais une **probabilité pour chaque classe**. Par exemple, pour une classification binaire (deux classes), il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
+Le modèle ne donne pas directement une classe, mais une **probabilité pour chaque classe**. Par exemple, avec deux classes, il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
 
 On distingue :
 
@@ -406,10 +424,10 @@ On distingue :
 5.1. Pourquoi ne pas numéroter les classes ?
 ~~~~~~~~~~~~~~~~~~~
 
-Pour un problème à 3 classes, on pourrait numéroter les classes (A : 0, B : 1, C : 2) et demander au modèle de prédire ce numéro par régression. Cela pose deux problèmes :
+Une première idée serait de numéroter les classes (A : 0, B : 1, C : 2) et de demander au modèle de prédire ce numéro, comme en régression. Cela pose deux problèmes :
 
-- cela crée un ordre entre les classes (0 < 1 < 2), qui n'a pas de sens : ce sont des catégories, sans hiérarchie ;
-- on ne saurait pas interpréter une prédiction intermédiaire comme 1.5.
+- les numéros créent un ordre entre les classes (0 < 1 < 2), alors qu'une classe n'est pas « plus grande » qu'une autre ;
+- une prédiction intermédiaire, comme 1.5, n'aurait aucun sens.
 
 5.2. Le One-Hot Encoding
 ~~~~~~~~~~~~~~~~~~~
@@ -462,7 +480,7 @@ où $$z$$ est le tenseur de sortie du modèle, $$z_i$$ le score de la classe $$i
 5.4. Adapter la couche de sortie du modèle
 ~~~~~~~~~~~~~~~~~~~
 
-Avec PyTorch, on n'ajoute **pas** de softmax à la fin du modèle : la fonction de coût de classification ``nn.CrossEntropyLoss`` l'applique elle-même (section 6.1). Il suffit que la dernière couche ait **une sortie par classe** :
+Pour un problème de classification, la dernière couche du modèle doit avoir **une sortie par classe** :
 
 .. code-block:: python
 
@@ -481,17 +499,64 @@ Avec PyTorch, on n'ajoute **pas** de softmax à la fin du modèle : la fonction 
        def forward(self, x):
            return self.net(x)  # logits : [batch, num_classes]
 
+   # Exemple : reconnaître l'espèce d'une fleur (3 espèces possibles) à partir de
+   # 4 mesures (longueur et largeur de ses sépales et de ses pétales)
    model = SimpleClassifMLP(input_dim=4, num_classes=3)
-   logits = model(torch.randn(5, 4))  # un batch de 5 données de 4 valeurs
+   logits = model(torch.randn(5, 4))  # un batch de 5 fleurs (valeurs au hasard)
    print(logits.shape)                # torch.Size([5, 3])
+
+⚠️ **On n'ajoute pas de softmax à la fin du modèle** : la fonction de perte ``nn.CrossEntropyLoss`` l'applique elle-même (section 6.1). Avec un softmax dans le modèle, il serait appliqué deux fois. Le code s'exécuterait sans erreur, mais le modèle apprendrait moins bien : avec 3 classes, même une prédiction parfaite [0, 1, 0] donnerait une loss de 0.55 au lieu de 0.
 
 .. slide::
 
-**Vocabulaire** : les valeurs qui décrivent une donnée sont ses **caractéristiques**, et la classe à prédire est son **étiquette** (*label*). L'étiquette est la valeur attendue d'un problème de classification : le ``Dataset`` renvoie alors un numéro de classe, au lieu d'un nombre réel comme à la section 2. Par exemple, une fleur d'iris (TP de ce chapitre) est décrite par 4 caractéristiques : la longueur et la largeur de ses sépales et de ses pétales.
+**Faire une prédiction**
 
-Pour une image couleur de taille 3×100×100, on a 3 × 100 × 100 = 30 000 valeurs d'entrée. Parler de « caractéristiques » est ici un abus de langage : la donnée est brute, et la valeur d'un pixel seul n'apporte presque rien pour résoudre la tâche.
+Une fois le modèle entraîné, tout dépend de ce que l'on cherche :
 
-Chaque couche du réseau transforme les caractéristiques qu'elle reçoit en de nouvelles caractéristiques. Par exemple, ``nn.Linear(N, 128)`` reçoit $$N$$ valeurs par donnée et en produit 128. Les couches cachées construisent ainsi des caractéristiques apprises par le réseau, qui contiennent les informations utiles pour résoudre la tâche.
+- **la classe prédite** : c'est celle qui a le plus grand score. Le softmax est inutile, car il ne change pas l'ordre des scores ;
+- **les probabilités** : on applique ``torch.softmax`` sur la sortie du modèle.
+
+.. code-block:: python
+
+   # scores donnés par un modèle pour un batch de 5 fleurs : [5, 3]
+   logits = torch.tensor([[1.0, 2.0, 0.1],   # fleur 0 : un score par classe
+                          [3.0, 0.5, 0.2],   # fleur 1
+                          [0.1, 0.4, 2.5],   # fleur 2
+                          [0.3, 1.9, 1.0],   # fleur 3
+                          [2.2, 1.0, 0.0]])  # fleur 4
+
+   probas = torch.softmax(logits, dim=1)  # softmax sur les 3 classes
+   print(probas)
+   # tensor([[0.2424, 0.6590, 0.0986],
+   #         [0.8750, 0.0718, 0.0532],
+   #         [0.0748, 0.1009, 0.8243],
+   #         [0.1255, 0.6217, 0.2528],
+   #         [0.7082, 0.2133, 0.0785]])
+   # la somme des probabilités vaut 1 pour chaque fleur
+   print(probas.sum(dim=1))  # tensor([1.0000, 1.0000, 1.0000, 1.0000, 1.0000])
+
+   # torch.max renvoie deux choses pour chaque fleur :
+   # le plus grand score, et sa position sur la ligne (0, 1 ou 2)
+   scores, predicted = torch.max(logits, dim=1)
+   print(scores)     # tensor([2.0000, 3.0000, 2.5000, 1.9000, 2.2000])
+   print(predicted)  # tensor([1, 0, 2, 1, 0]) : la position est la classe prédite
+
+Par exemple, pour la fleur 0, le plus grand score est 2.0. Il est en position 1, donc le modèle prédit la classe 1.
+
+⚠️ **Pourquoi** ``dim=1`` **et plus** ``dim=0`` **?** Dans l'exemple de la section 5.3, il n'y avait qu'une seule donnée : ``logits`` était de taille [3], et les 3 classes étaient sur la dimension 0. Avec un batch, ``logits`` est de taille [5, 3] : la dimension 0 correspond aux 5 fleurs, et la dimension 1 aux 3 classes. Comme on compare les classes entre elles, et non les fleurs, on travaille sur la dimension 1.
+
+.. slide::
+
+**Les entrées et la sortie d'un modèle de classification**
+
+La taille d'entrée du modèle est le nombre de valeurs qui décrivent une donnée :
+
+- dans le TP de ce chapitre, une fleur d'iris est décrite par 4 mesures (la longueur et la largeur de ses sépales et de ses pétales), donc ``input_dim=4`` ;
+- une image couleur de taille 3×100×100 contient 3 × 100 × 100 = 30 000 valeurs de pixels, donc ``input_dim=30000``.
+
+La valeur attendue, elle, est le numéro de la classe. En classification, on l'appelle l'**étiquette** (*label* en anglais), et c'est elle que renvoie le ``Dataset``. Pour une fleur d'iris, c'est le numéro de son espèce.
+
+Entre les deux, chaque couche transforme les valeurs qu'elle reçoit. Par exemple, ``nn.Linear(4, 16)`` reçoit 4 valeurs par donnée et en calcule 16 nouvelles. Pendant l'entraînement, le réseau apprend à calculer des valeurs de plus en plus utiles pour séparer les classes.
 
 .. slide::
 
@@ -500,13 +565,13 @@ Chaque couche du réseau transforme les caractéristiques qu'elle reçoit en de 
 
 En classification, on distingue deux types de mesures :
 
-- la **fonction de coût** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 11) ;
+- la **fonction de perte** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 11) ;
 - les **métriques d'évaluation** (exactitude, précision…), utilisées pour juger le modèle : elles reposent souvent sur des seuils (par exemple « probabilité > 0.5 »), qui ne sont pas dérivables, mais elles sont plus faciles à interpréter.
 
-6.1. La fonction de coût : l'entropie croisée
+6.1. La fonction de perte : l'entropie croisée
 ~~~~~~~~~~~~~~~~~~~
 
-En classification, la fonction de coût la plus utilisée est l'**entropie croisée** (*Cross-Entropy Loss*). Elle mesure l'écart entre les probabilités prédites et la vérité terrain :
+En classification, la fonction de perte la plus utilisée est l'**entropie croisée** (*Cross-Entropy Loss*). Elle mesure l'écart entre les probabilités prédites et la vérité terrain :
 
 .. math::
 
@@ -617,7 +682,8 @@ La classe prédite est celle qui a le plus grand score. On l'obtient avec ``torc
    with torch.no_grad():
        for x_batch, y_batch in val_loader:
            outputs = model(x_batch)  # [batch, num_classes]
-           val_loss += criterion(outputs, y_batch).item()
+           loss = criterion(outputs, y_batch)
+           val_loss += loss.item()
            # torch.max renvoie le score maximal et sa position sur la dimension 1
            # (les classes) : la position est la classe prédite (score inutile : _)
            _, predicted = torch.max(outputs, 1)
@@ -653,9 +719,9 @@ Chaque ligne correspond à une classe réelle (vérité terrain) et chaque colon
 6.4. Projeter les données en 2D
 ~~~~~~~~~~~~~~~~~~~
 
-Un réseau de classification se découpe souvent en deux parties : des couches qui **extraient des caractéristiques** de la donnée, puis des couches finales qui **résolvent la tâche** en réduisant le nombre de valeurs jusqu'au nombre de classes. C'est à la sortie de la première partie, juste avant les couches finales, que les classes sont le mieux séparées.
+Un réseau de classification se découpe souvent en deux parties : des couches qui **transforment la donnée** pour en garder les informations utiles, puis des couches finales qui **calculent un score par classe**. À la sortie de la première partie, juste avant les couches finales, chaque donnée est représentée par une liste de valeurs calculées par le réseau, et les classes sont en général bien séparées.
 
-Pour visualiser ces caractéristiques, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent les distances, jusqu'à une certaine limite : deux données proches en 2D sont aussi proches dans l'espace des caractéristiques. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
+Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent les distances, jusqu'à une certaine limite : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
 
 .. slide::
 
@@ -664,7 +730,7 @@ Pour visualiser ces caractéristiques, on les projette en 2D avec un algorithme 
    :width: 600px
    :alt: Projection 2D des données
 
-   **Figure 7** : Projection 2D (t-SNE) des caractéristiques extraites par un modèle de classification d'images à 10 classes (CIFAR-10).
+   **Figure 7** : Projection 2D (t-SNE) des valeurs calculées, juste avant les couches finales, par un modèle de classification d'images à 10 classes (CIFAR-10).
 
 Chaque point est une image, colorée selon sa vraie classe. La plupart des classes forment des groupes bien séparés, mais certains groupes se touchent et se mélangent sur leurs bords, comme les chats (*cat*) et les chiens (*dog*), que le modèle confond aussi dans la matrice de confusion (Figure 6).
 
@@ -678,7 +744,7 @@ Dans certains jeux de données, une classe est beaucoup plus représentée que l
 Solutions courantes :
 
 - **Rééchantillonner** : ajouter des exemples des classes minoritaires, en les dupliquant ou en générant des exemples synthétiques (par exemple avec la méthode SMOTE), ou retirer des exemples des classes majoritaires.
-- **Pondérer les classes** : donner plus de poids aux classes minoritaires dans la fonction de coût (paramètre ``weight`` de ``nn.CrossEntropyLoss``), pour que leurs erreurs comptent davantage.
+- **Pondérer les classes** : donner plus de poids aux classes minoritaires dans la fonction de perte (paramètre ``weight`` de ``nn.CrossEntropyLoss``), pour que leurs erreurs comptent davantage.
 - **Choisir des métriques adaptées**, comme le F1-score.
 
 .. slide::
@@ -713,7 +779,7 @@ En classification **hiérarchique**, les classes sont organisées en arbre : une
 
 .. slide::
 
-🏋️ Travaux Pratiques
+🏋️ Travaux Pratiques 3
 --------------------
 
 .. toctree::

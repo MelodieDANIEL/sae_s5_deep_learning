@@ -1,7 +1,7 @@
 
 .. slide::
 
-Chapitre 1 - Introduction à PyTorch et Optimisation de Modèles (partie 1)
+Chapitre 1 — Introduction à PyTorch et Optimisation de Modèles (partie 1)
 ================
 
 🎯 Objectifs du Chapitre
@@ -173,8 +173,10 @@ Exemple comparatif :
 3.4. Avec des nombres aléatoires
 ~~~~~~~~~~~~~~~~~~~
 
+⚠️ Dans les exemples suivants, un crochet signifie que la borne est incluse, et une parenthèse qu'elle est exclue. Par exemple, [0, 1) contient 0, mais pas 1.
+
 .. code-block:: python
-   # Attention dans les exemples suivants, les crochets [] veulent dire que la valeur de la borne est incluse, contrairement à aux parenthèses () qui signifient que la borne est exclue.
+
    # Uniforme entre [0, 1)
    u = torch.rand(2, 2)
    print("Uniforme [0,1) :\n", u)

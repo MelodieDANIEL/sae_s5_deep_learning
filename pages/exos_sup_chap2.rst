@@ -25,7 +25,7 @@ où $$(X_1, X_2) \in [-2,2]^2$$, et visualiser la prédiction du modèle par rap
 
 3) Créer un MLP simple :
 
-   - Entrée : 2 features  
+   - Entrée : 2 valeurs  
    - 2 couches cachées de 64 neurones avec activation ``Tanh``  
    - Sortie : 1 prédiction
 

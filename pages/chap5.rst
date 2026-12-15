@@ -169,12 +169,12 @@ Chaque filtre peut être spécialisé dans la détection d'un type de motif :
 - **Contours** : verticaux, horizontaux, diagonaux
 - **Textures** : lignes, points, motifs répétés
 - **Formes** : coins, courbes, angles
-- **Caractéristiques complexes** : yeux, roues, fenêtres (dans les couches profondes)
+- **Motifs complexes** : yeux, roues, fenêtres (dans les couches profondes)
 
 Les filtres s'organisent de manière hiérarchique :
 
-- **Premières couches** : détectent des caractéristiques simples (bords, couleurs)
-- **Couches intermédiaires** : combinent ces caractéristiques pour détecter des formes
+- **Premières couches** : détectent des motifs simples (bords, couleurs)
+- **Couches intermédiaires** : combinent ces motifs pour détecter des formes
 - **Couches profondes** : détectent des objets complexes (visages, voitures, animaux)
 
 .. slide::
@@ -408,7 +408,7 @@ Les couches de pooling permettent de réduire progressivement la taille spatiale
 3.1. Max Pooling
 ~~~~~~~~~~~~~~~~~~~
 
-Le max pooling prend le maximum dans chaque région. C'est le type de pooling le plus utilisé car il préserve mieux les caractéristiques importantes (contours, textures).
+Le max pooling prend le maximum dans chaque région. C'est le type de pooling le plus utilisé car il préserve mieux les motifs importants (contours, textures).
 
 .. code-block:: python
 
@@ -492,13 +492,13 @@ L'average pooling calcule la moyenne de chaque région.
 
 .. slide::
 
-3.3. Exemple d'un CNN qui peut-être utilisé pour la classification d'images
+3.3. Exemple d'un CNN qui peut être utilisé pour la classification d'images
 ~~~~~~~~~~~~~~~~~~~
 
 Maintenant que nous avons vu les convolutions et le pooling, voici un exemple complet de CNN pour la classification d'images RGB de taille $$224×224$$ pixels en 10 classes. Comme au chapitre 2, on enchaîne les couches avec ``nn.Sequential``, en deux blocs :
 
-- un bloc ``convolutions`` qui extrait les caractéristiques de l'image (convolutions + ReLU + pooling),
-- un bloc ``classification`` qui calcule, pour chaque image, le score de chaque classe à partir de ces caractéristiques (couches fully-connected).
+- un bloc ``convolutions`` qui détecte les motifs de l'image (convolutions + ReLU + pooling),
+- un bloc ``classification`` qui calcule, pour chaque image, le score de chaque classe à partir de ces motifs (couches fully-connected).
 
 .. code-block:: python
 
@@ -615,7 +615,7 @@ La structure est la même qu'au chapitre 3 (``__init__``, ``__len__``, ``__getit
                image = Image.open(self.image_paths[idx]).convert('RGB')  # du disque
            if self.transform:
                # appliquées ici, à chaque appel, et pas au préchargement :
-               # ainsi les augmentations aléatoires changent à chaque époque
+               # ainsi les augmentations aléatoires changent à chaque epoch
                image = self.transform(image)
            return image, self.labels[idx]
 
@@ -649,7 +649,7 @@ On définit ensuite les transformations (chapitre 4, section 5.4), puis on crée
    train_loader = DataLoader(
        train_dataset,
        batch_size=2,     # nombre d'images par batch
-       # mélange les images à chaque époque :
+       # mélange les images à chaque epoch :
        # True pour l'entraînement, False pour la validation et le test
        shuffle=True,
        # nombre de processus qui chargent les images en parallèle
@@ -726,11 +726,11 @@ Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour
 5.2. Reprendre un entraînement
 ~~~~~~~~~~~~~~~~~~~
 
-Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'époque, dans un dictionnaire :
+Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'epoch, dans un dictionnaire :
 
 .. code-block:: python
 
-   # Sauvegarder (par exemple à la fin de chaque époque)
+   # Sauvegarder (par exemple à la fin de chaque epoch)
    torch.save({
        'epoch': epoch,
        'model_state_dict': model.state_dict(),
@@ -741,7 +741,7 @@ Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état 
    checkpoint = torch.load('checkpoint.pth')
    model.load_state_dict(checkpoint['model_state_dict'])
    optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'époque suivante
+   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'epoch suivante
 
 .. slide::
 
@@ -907,7 +907,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
                # nombre de bonnes prédictions dans le batch
                correct += (predicted == labels).sum().item()
        
-       # Moyennes sur l'époque
+       # Moyennes sur l'epoch
        train_loss /= len(train_loader)      # loss moyenne par batch (chapitre 3)
        val_loss /= len(val_loader)
        val_acc = 100 * correct / total      # exactitude (accuracy, chapitre 3) en %
