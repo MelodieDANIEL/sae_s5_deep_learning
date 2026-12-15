@@ -7,13 +7,14 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
-  deploy_pages:
+  build:
     runs-on: ubuntu-22.04
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     steps:
       # Checkout, configure boilerplate
       # cf https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
@@ -32,12 +33,18 @@ jobs:
       - name: Building
         run: make
 
-      # Deploying to GitHub pages
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v4
         with:
           # upload entire directory
           path: './web/'
+
+  # Separate job: right after the upload, GitHub sometimes does not find the artifact yet.
+  # "Re-run failed jobs" then only runs this job, without uploading the artifact twice.
+  deploy_pages:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
