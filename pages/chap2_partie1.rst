@@ -592,7 +592,7 @@ Voici le même exemple que précédemment avec une classe :
     - L’avantage de la classe : elle permet de séparer la définition du modèle et l’entraînement, ce qui rend le code plus clair et modulable.  
     - On peut facilement réutiliser ce modèle pour différentes entrées ou problèmes.
 
-🧩 **Ce qui est propre à PyTorch dans cette classe** (la syntaxe des classes Python est celle du cours de Python) :
+🧩 **Ce qui est propre à PyTorch dans cette classe** (la syntaxe des classes Python est supposée connue) :
 
     - ``class SimpleMLP(nn.Module)`` : notre classe **hérite** de ``nn.Module``, qui sait déjà gérer les paramètres d'un réseau.
     - ``super().__init__()`` (écrit ici ``super(SimpleMLP, self).__init__()``) doit être appelé en premier : sans lui, PyTorch ne peut pas enregistrer les couches.
