@@ -24,6 +24,7 @@ $slidey->setTitle('SAE S5 Deep Learning');
 // This will copy the directory "css" to the target directory
 $slidey->copy('css', 'css');
 $slidey->copy('images', 'images');
+$slidey->copy('projet', 'projet');
 
 // Adding zip files
 $slidey

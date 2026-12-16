@@ -1,0 +1,729 @@
+.. slide::
+
+🎮 Projet — Une IA qui joue à Attrape-fruits
+================
+
+Un fruit tombe du ciel, rebondit sur les murs, et un panier doit se trouver dessous quand il arrive en bas. Votre mission : créer une IA qui gagne à ce jeu **en regardant seulement l'écran**, comme vous.
+
+.. image:: projet/niveau1.gif
+    :alt: Niveau 1 : un fruit tombe et le panier se place dessous
+    :align: center
+    :width: 260
+
+.. image:: projet/niveau2.gif
+    :alt: Niveau 2 : le décor change et une bombe tombe en même temps que le fruit
+    :align: center
+    :width: 260
+
+Au **niveau 1**, un seul fruit tombe. Au **niveau 2**, une bombe tombe en même temps, et le décor et le fruit changent à chaque partie.
+
+.. slide::
+
+🎯 Le principe
+----------------------
+
+Le projet avance avec le cours : à la fin de chaque chapitre, vous savez faire une étape de plus. Les modèles des premières étapes resservent à la fin, donc gardez tout votre code.
+
+- **Étape 1** (chapitre 1) : prédire où le fruit arrive avec une droite.
+- **Étape 2** (chapitre 2) : faire mieux avec un MLP.
+- **Étape 3** (chapitre 3) : choisir la bonne action avec un modèle de classification.
+- **Étape 4** (chapitre 4) : lire les images du jeu et les préparer.
+- **Étape 5** (chapitre 5) : jouer avec un CNN qui regarde l'écran.
+- **Étape 6** (chapitre 6) : détecter le fruit au niveau 2, avec votre propre CNN puis avec YOLO.
+- **Étape 7** (tous les chapitres) : faire gagner votre IA dans le jeu d'un autre étudiant.
+
+Le jeu fabrique lui-même les données et les bonnes réponses : vous n'avez rien à photographier, ni à annoter.
+
+.. slide::
+
+📦 Le jeu de départ
+----------------------
+
+Téléchargez `jeu.py <projet/jeu.py>`_ et placez-le dans le même dossier que vos notebooks.
+
+.. step::
+    1) Ouvrez ``jeu.py`` et remplacez la valeur de ``NUMERO`` par le numéro donné par votre enseignant. Chaque numéro crée un jeu différent : la gravité, le vent et les rebonds changent. Ne modifiez rien d'autre. Si un notebook utilise déjà le jeu, redémarrez son noyau (*kernel*) : sinon, il garde l'ancienne version de ``jeu.py``.
+
+.. step::
+    2) Dans le terminal, avec votre environnement activé, lancez le jeu :
+
+    .. code-block:: bash
+
+        python jeu.py
+
+.. step::
+    3) Ouvrez ``partie.gif`` pour voir quelques parties, puis lisez le code de ``jeu.py`` : vous allez l'utiliser tout au long du projet.
+
+.. slide::
+
+**Ce que le jeu vous fournit**
+
+.. code-block:: python
+
+    from jeu import *
+
+    positions = lancer(160, 5)   # une chute : liste des positions (x, y)
+    print(positions[-1][0])      # x du fruit quand il arrive en bas
+
+    jeu = Jeu(niveau=1, graine=0)   # même graine = mêmes parties
+    jeu.t                        # numéro de l'image actuelle (0 au départ)
+    jeu.duree                    # numéro de la dernière image
+    jeu.panier                   # position x du panier
+    jeu.vx0                      # vitesse horizontale du fruit au départ
+    jeu.fruit()                  # position (x, y) du fruit
+    jeu.fruit(0)                 # position du fruit dans l'image 0
+    jeu.image()                  # capture d'écran (image PIL de 320 x 320)
+    jeu.boites()                 # boîtes du fruit et de la bombe, format YOLO
+    jeu.avancer(2)               # 0 = gauche, 1 = rester, 2 = droite
+    jeu.nouvelle_partie()
+
+.. slide::
+
+**Faire jouer un programme**
+
+Un joueur est une fonction qui reçoit le jeu et renvoie une action. ``evaluer`` lui fait jouer 200 parties, toujours les mêmes, et renvoie le pourcentage de parties gagnées : c'est votre **score**.
+
+.. code-block:: python
+
+    def immobile(jeu):
+        return 1                 # le panier ne bouge jamais
+
+    print(evaluer(immobile))             # score au niveau 1
+    print(evaluer(suivre_le_fruit))      # un joueur sans IA, fourni
+    print(evaluer(action_professeur))    # 100 : il connaît déjà l'arrivée
+    filmer(immobile, "immobile.gif")     # enregistre quelques parties
+
+La fonction ``aller_vers(x, jeu)`` renvoie l'action qui rapproche le panier de la position ``x``. Dès que vous savez prédire où le fruit arrive, elle suffit pour jouer.
+
+Le joueur ``suivre_le_fruit`` reste toujours sous le fruit, sans prévoir les rebonds. Il gagne environ une partie sur deux : **votre IA doit faire mieux**.
+
+.. slide::
+
+📏 Les règles
+----------------------
+
+- Le projet est individuel. Faites un notebook par étape (``etape1.ipynb``, ``etape2.ipynb``…).
+- Vos modèles n'ont pas le droit d'utiliser ``jeu.duree``, ``action_professeur`` ou la position future du fruit **pendant une partie**. Ces informations servent seulement à créer les données d'entraînement.
+- À partir de l'étape 4, vos joueurs ne regardent que ``jeu.image()``, ``jeu.t`` et la position du panier.
+- Pour retrouver vos résultats d'une exécution à l'autre, fixez toutes les graines au début du notebook : ``torch.manual_seed(0)`` pour les poids des modèles, ``random.seed(0)`` si vous utilisez ``random``, et ``Jeu(niveau=1, graine=0)`` pour les parties.
+- Notez vos résultats et vos réponses aux questions dans les notebooks.
+
+.. note::
+
+   💻 **Quelle machine utiliser ?**
+
+   Une carte graphique de 4 Go suffit pour tout le projet, et les étapes 1 à 4 n'ont pas besoin de GPU. Si vous voyez l'erreur ``CUDA out of memory``, arrêtez les noyaux (*kernels*) de vos autres notebooks : chacun garde sa mémoire tant qu'il est ouvert.
+
+.. slide::
+
+🍀 Étape 1 (chapitre 1) : une droite pour prédire l'arrivée
+----------------------
+
+Si vous connaissez la vitesse du fruit au départ, pouvez-vous prévoir de combien il va se déplacer pendant sa chute ?
+
+**Objectif :** Apprendre les paramètres $$a$$ et $$b$$ de la droite $$deplacement = a \times vx + b$$, où $$vx$$ est la vitesse horizontale au départ et $$deplacement$$ est la différence entre le x d'arrivée et le x de départ.
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée 200 chutes **sans les murs**, avec ``lancer(x0, vx, murs=False)`` : ``x0`` au hasard entre 100 et 220, ``vx`` au hasard entre ``-VX_MAX`` et ``VX_MAX``. Gardez la vitesse et le déplacement de chaque chute dans deux tenseurs.
+
+.. step::
+    2) Affiche le déplacement en fonction de la vitesse dans un nuage de points.
+
+.. step::
+    3) Apprend $$a$$ et $$b$$ par descente de gradient avec la MSE, puis trace la droite obtenue sur le nuage de points.
+
+.. step::
+    4) Calcule l'erreur moyenne en pixels (moyenne des valeurs absolues des écarts).
+
+.. step::
+    5) Recommence avec les murs (``murs=True``).
+
+.. step::
+    6) Fait jouer la droite apprise avec les murs : le joueur utilise ``jeu.fruit(0)`` et ``jeu.vx0`` pour prédire l'arrivée, puis ``aller_vers``. Affichez son score.
+
+**Questions :**
+
+.. step::
+    7) Sans les murs, à quoi correspondent $$a$$ et $$b$$ dans votre jeu ?
+
+.. step::
+    8) Pourquoi aucune droite ne peut-elle convenir avec les murs ?
+
+.. step::
+    9) Choisissez deux chutes de vos données et calculez à la main la première mise à jour de $$a$$ et de $$b$$, en partant de $$a = 0$$ et $$b = 0$$. Vérifiez votre calcul avec PyTorch.
+
+.. step::
+    10) Multipliez votre learning rate par 10. Que se passe-t-il, et pourquoi ?
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. La boucle d'entraînement est celle de l'exercice 2 du chapitre 1
+        2. Les vitesses vont de -16 à 16 : si la loss devient ``nan``, votre learning rate est trop grand. Essayez 0.005
+        3. Pour la question 7, affichez les positions d'une chute image par image, puis celles d'un fruit lancé avec une vitesse nulle : ``lancer(160, 0, murs=False)``
+
+**Résultat attendu :** avec ``NUMERO = 0`` (vos valeurs seront différentes), 2000 epochs et un learning rate de 0.005
+
+- Sans les murs : $$a = 30.0$$, $$b = -32.1$$ et une erreur presque nulle
+- Avec les murs : une erreur moyenne d'environ 71 pixels, et un score de 18.5 %, moins bon que ``suivre_le_fruit`` (55 %)
+
+.. slide::
+
+⚖️ Étape 2 (chapitre 2) : un MLP qui comprend les rebonds
+----------------------
+
+La droite échoue dès qu'il y a des murs. De plus, elle utilise la vitesse du fruit, alors qu'un joueur ne voit que des positions à l'écran. Vous allez donc prédire l'arrivée à partir de deux positions : celle du départ, et celle de l'image 5.
+
+**Objectif :** Entraîner un MLP qui prédit le x d'arrivée à partir du x du fruit dans l'image 0 et dans l'image 5.
+
+Cette étape utilise deux idées que vous retrouverez au chapitre 3 (section 3.2) :
+
+- **Le jeu de validation** : des données que le modèle ne voit jamais pendant l'entraînement. À la fin de chaque epoch, on calcule la loss sur ces données, sans mettre à jour les poids. On sait ainsi si le modèle réussit aussi sur des chutes nouvelles.
+- **Les meilleurs poids** : la dernière epoch n'est pas toujours la meilleure. On garde donc une copie des poids chaque fois que la validation loss atteint un nouveau minimum.
+
+.. slide::
+
+**Garder les meilleurs poids**
+
+.. code-block:: python
+
+    import copy
+
+    best_val_loss = float('inf')
+    for epoch in range(n_epochs):
+        ...                                  # une epoch d'entraînement
+
+        with torch.no_grad():                # pas de gradient en validation
+            val_loss = criterion(mlp(X_val), y_val).item()
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            best_weights = copy.deepcopy(mlp.state_dict())
+
+    mlp.load_state_dict(best_weights)        # on recharge les meilleurs poids
+
+``mlp.state_dict()`` contient tous les poids du modèle. ⚠️ N'oubliez pas ``copy.deepcopy`` : sans cette copie, ``best_weights`` continuerait de changer pendant l'entraînement, et vous garderiez les poids de la dernière epoch.
+
+.. slide::
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée 2000 chutes avec les murs pour l'entraînement et 400 pour la validation. Entrées : ``positions[0][0]`` et ``positions[5][0]``. Sortie à prédire : ``positions[-1][0]``.
+
+.. step::
+    2) Standardise les entrées et la sortie, avec la moyenne et l'écart-type des données d'entraînement.
+
+.. step::
+    3) Entraîne un MLP avec deux couches cachées de 64 neurones, et garde les poids de l'epoch qui a la plus petite validation loss.
+
+.. step::
+    4) Trace la train loss et la validation loss, puis calcule l'erreur moyenne en pixels sur la validation.
+
+.. step::
+    5) Recommence avec seulement 50 chutes pour l'entraînement.
+
+.. step::
+    6) Fait jouer le MLP : le panier attend l'image 5, prédit l'arrivée, puis y va. Affichez son score et enregistrez un GIF.
+
+**Questions :**
+
+.. step::
+    7) Pourquoi le MLP réussit-il là où la droite échoue ?
+
+.. step::
+    8) Comparez les courbes obtenues avec 50 et 2000 chutes. Dans quel cas y a-t-il de l'overfitting, et comment le voyez-vous ?
+
+.. step::
+    9) Combien de paramètres votre MLP a-t-il ? Détaillez le calcul, puis vérifiez-le avec ``torchsummary``.
+
+.. step::
+    10) Que se passe-t-il si vous ne standardisez pas la sortie ?
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. La standardisation et l'entraînement d'un MLP sont dans la section 5.6 du chapitre 2, l'early stopping dans la section 7.3
+        2. Le modèle prédit une valeur standardisée : multipliez par l'écart-type et ajoutez la moyenne pour revenir en pixels
+        3. Rangez la prédiction dans une fonction ``predire_arrivee(x_0, x_5)`` qui renvoie des pixels : vous en aurez besoin aux étapes 4 et 6
+        4. Sauvegardez votre modèle avec ``torch.save(mlp.state_dict(), "mlp_arrivee.pth")``, et gardez aussi les moyennes et les écarts-types
+
+**Résultat attendu :** avec ``NUMERO = 0``, 2000 epochs, l'optimiseur Adam et un learning rate de 0.005
+
+- 2000 chutes : erreur moyenne d'environ 1 pixel, score de 100 %
+- 50 chutes : erreur moyenne d'environ 7 pixels, score de 94 %
+
+.. slide::
+
+**Partie B : à quel moment partir ?**
+
+Votre IA attend l'image 5 pour prédire l'arrivée. En partant plus tôt, le panier aurait plus de temps pour se déplacer. En partant plus tard, la prédiction serait-elle meilleure ?
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Range l'entraînement de la partie A dans une fonction ``entrainer_mlp(k)``, où la deuxième entrée est le x du fruit dans l'image ``k`` au lieu de l'image 5.
+
+.. step::
+    2) Entraîne un MLP pour chaque valeur de ``k`` parmi 1, 2, 3, 5, 8, 10, 12, 15 et 20, et garde pour chacun l'erreur moyenne sur la validation.
+
+.. step::
+    3) Fait jouer chaque MLP : le panier attend l'image ``k``, puis part.
+
+.. step::
+    4) Trace l'erreur moyenne et le score en fonction de ``k``, sur deux graphiques.
+
+**Questions Partie B :**
+
+.. step::
+    5) Attendre plus longtemps rend-il la prédiction meilleure ? Expliquez ce que vous observez quand ``k`` est grand.
+
+.. step::
+    6) Calculez à la main la dernière image à laquelle le panier peut partir pour gagner, dans le pire des cas. Comparez avec votre graphique.
+
+.. step::
+    7) Quelle valeur de ``k`` choisissez-vous ? Le choix serait-il le même si les positions étaient lues dans les images, avec une petite erreur ?
+
+**Astuce Partie B :**
+
+.. spoiler::
+    .. discoverList::
+        1. Pour la question 5, cherchez deux lancers qui partent du même endroit avec des vitesses différentes, et qui passent au même endroit à l'image 15
+        2. Pour la question 6, il faut trois valeurs de ``jeu.py`` : ``TAILLE``, ``DEMI_PANIER`` et ``VITESSE_PANIER``. Le panier part du milieu de l'écran
+        3. Pour gagner, le centre du fruit doit seulement être au-dessus du panier : le panier n'a pas besoin d'être exactement centré
+
+**Résultat attendu de la partie B :** avec ``NUMERO = 0``
+
+- Jusqu'à l'image 5 : erreur moyenne d'environ 1 pixel, score de 100 %
+- Image 8 : erreur moyenne d'environ 5 pixels, score d'environ 93 %
+- Image 15 : erreur moyenne d'environ 50 pixels, score d'environ 27 %
+
+.. slide::
+
+⚖️ Étape 3 (chapitre 3) : choisir la bonne action
+----------------------
+
+Jusqu'ici, votre programme prédit une position, puis une règle écrite à la main déplace le panier. Un modèle peut-il apprendre directement quoi faire, en imitant un bon joueur ?
+
+**Objectif :** Entraîner un modèle de classification à choisir entre gauche, rester et droite, en imitant le professeur.
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée 8000 situations de jeu au hasard. Pour chacune, les 4 entrées sont le déplacement horizontal du fruit depuis l'image précédente, son x, son y et la position du panier. Le label est ``action_professeur(jeu)``.
+
+    .. code-block:: python
+
+        import random
+
+        def situation_au_hasard(jeu):
+            jeu.nouvelle_partie()
+            jeu.t = random.randint(1, jeu.duree - 1)
+            jeu.panier = random.uniform(DEMI_PANIER, TAILLE - DEMI_PANIER)
+
+.. step::
+    2) Range ces données dans une classe ``SituationsDataset`` qui hérite de ``Dataset``, les sépare en train (70 %), validation (15 %) et test (15 %), et crée les trois ``DataLoader``.
+
+.. step::
+    3) Entraîne un MLP à 3 sorties avec ``nn.CrossEntropyLoss``, et garde les poids de l'epoch qui a la plus petite validation loss, comme à l'étape 2.
+
+.. step::
+    4) Affiche l'accuracy, la matrice de confusion, la précision et le rappel de chaque classe sur le test set.
+
+.. step::
+    5) Fait jouer le modèle et affiche son score.
+
+**Questions :**
+
+.. step::
+    6) Pourquoi est-ce un problème de classification, alors que l'étape 2 était une régression ?
+
+.. step::
+    7) Combien y a-t-il de situations dans chaque classe ? Quel est le rappel de la classe « rester » ? Expliquez le lien entre les deux.
+
+.. step::
+    8) Votre modèle se trompe dans une partie des situations, et pourtant il gagne presque toujours. Comment est-ce possible ?
+
+.. step::
+    9) Affichez quelques situations où le modèle se trompe. Qu'ont-elles en commun ?
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. Standardisez les 4 entrées, avec la moyenne et l'écart-type des données d'entraînement, et faites exactement la même chose pendant les parties. Sans cela, le déplacement du fruit (16 pixels au maximum) est trop petit à côté des positions, et le modèle l'utilise mal
+        2. Dans l'image 0, il n'y a pas d'image précédente : le joueur peut simplement rester sur place
+        3. Pour les questions 8 et 9, regardez la hauteur du fruit et l'écart entre le panier et le point d'arrivée. Filmez aussi une partie
+
+**Résultat attendu :** avec ``NUMERO = 0``, 40 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
+
+- Accuracy d'environ 97 % sur le test set, et un score de 99 % ou plus
+
+.. slide::
+
+⚖️ Étape 4 (chapitre 4) : lire l'écran
+----------------------
+
+À partir de maintenant, votre IA ne reçoit plus les positions : elle doit tout lire dans les images. Au niveau 1, le fruit a toujours la même couleur et le fond ne change jamais. Peut-on s'en sortir sans apprentissage ?
+
+**Objectif :** Trouver le fruit avec sa couleur, puis préparer les images pour un CNN.
+
+**Partie A : trouver le fruit avec un masque**
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Affiche une capture d'écran de chaque niveau, puis la forme et les valeurs minimale et maximale de l'image en tableau NumPy et en tenseur PyTorch.
+
+.. step::
+    2) Définit une fonction ``trouver_par_couleur(image)`` qui renvoie la position (x, y) du fruit : un masque booléen garde les pixels proches de ``COULEUR_FRUIT``, et la moyenne de leurs coordonnées donne le centre.
+
+.. step::
+    3) Mesure l'erreur moyenne en pixels sur 200 situations au hasard du niveau 1, puis du niveau 2.
+
+.. step::
+    4) Fait jouer cette fonction avec le MLP de l'étape 2, aux niveaux 1 et 2 :
+
+    .. code-block:: python
+
+        memoire = {}
+
+        def joueur_masque(jeu):
+            if jeu.t == 0:
+                memoire["x_0"] = trouver_par_couleur(jeu.image())[0]
+            if jeu.t < 5:
+                return 1
+            if jeu.t == 5:
+                x_5 = trouver_par_couleur(jeu.image())[0]
+                memoire["arrivee"] = predire_arrivee(memoire["x_0"], x_5)
+            return aller_vers(memoire["arrivee"], jeu)
+
+        print(evaluer(joueur_masque, niveau=1), evaluer(joueur_masque, niveau=2))
+
+.. slide::
+
+**Partie B : préparer les images pour un CNN**
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    5) Définit avec ``transforms.Compose`` une transformation qui passe l'image en niveaux de gris, la redimensionne en 64 × 64 et la convertit en tenseur.
+
+.. step::
+    6) Définit une fonction ``deux_images(jeu)`` qui assemble l'image précédente ``jeu.image(jeu.t - 1)`` et l'image actuelle ``jeu.image()`` en un seul tenseur de forme ``[2, 64, 64]``.
+
+.. step::
+    7) Crée un batch de 32 situations, affiche sa forme, puis affiche les deux images de quelques situations côte à côte.
+
+**Questions :**
+
+.. step::
+    8) Pourquoi le masque marche-t-il au niveau 1 et pas au niveau 2 ? Montrez-le en affichant un masque qui se trompe.
+
+.. step::
+    9) Pourquoi faut-il donner deux images au CNN, et pas une seule ?
+
+.. step::
+    10) Vous voulez augmenter vos données avec un miroir horizontal. Que devient le label « gauche » ? L'image miroir respecte-t-elle encore la physique de votre jeu ?
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. Convertissez le tableau NumPy en ``int`` avant de soustraire deux couleurs : le type ``uint8`` ne connaît pas les nombres négatifs
+        2. ``np.where(masque)`` renvoie les lignes puis les colonnes des pixels sélectionnés : attention à ne pas confondre x et y (chapitre 4, section 3.1)
+        3. Prévoyez le cas où le masque est vide, par exemple en renvoyant le centre de l'image
+        4. ``torch.cat`` assemble deux tenseurs selon la dimension des canaux
+        5. Pour la question 10, regardez la valeur de ``VENT`` dans votre jeu
+
+**Résultat attendu :** avec ``NUMERO = 0``
+
+- Niveau 1 : erreur moyenne de moins d'un pixel, score de 100 %
+- Niveau 2 : erreur moyenne d'environ 98 pixels, score de 33 %
+
+.. slide::
+
+🌶️ Étape 5 (chapitre 5) : un CNN qui joue en regardant l'écran
+----------------------
+
+À l'étape 3, le modèle recevait des positions déjà calculées. Cette fois, il reçoit seulement deux captures d'écran et doit choisir l'action tout seul.
+
+**Objectif :** Entraîner un CNN qui choisit entre gauche, rester et droite à partir de deux images.
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée un ``Dataset`` de 8000 situations du niveau 1 : l'entrée est ``deux_images(jeu)`` et le label est ``action_professeur(jeu)``. Séparez-le en train, validation et test comme à l'étape 3.
+
+.. step::
+    2) Définit un CNN avec trois blocs convolution + ReLU + MaxPool, suivis d'un bloc de classification à 3 sorties.
+
+.. step::
+    3) Entraîne le CNN, garde les poids de l'epoch qui a la plus petite validation loss et les sauvegarde dans un fichier.
+
+.. step::
+    4) Affiche l'accuracy et la matrice de confusion sur le test set.
+
+.. step::
+    5) Fait jouer le CNN au niveau 1, puis au niveau 2. Affichez les deux scores et enregistrez un GIF de chaque niveau.
+
+**Questions :**
+
+.. step::
+    6) Donnez la forme du tenseur après chaque couche de votre CNN, et le nombre de paramètres de la première convolution. Détaillez les calculs.
+
+.. step::
+    7) Combien de paramètres aurait la première couche d'un MLP de 64 neurones qui recevrait ces deux images aplaties ? Comparez avec votre CNN.
+
+.. step::
+    8) Comparez l'accuracy du CNN avec celle de l'étape 3. Pourquoi la tâche du CNN est-elle plus difficile ?
+
+.. step::
+    9) Que devient le score au niveau 2 ? Expliquez pourquoi, et proposez une solution.
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. Créez toutes les images une seule fois dans ``__init__`` et gardez-les en mémoire : l'entraînement sera beaucoup plus rapide
+        2. L'entrée a 2 canaux, donc la première couche est ``nn.Conv2d(2, ...)``
+        3. Pendant une partie, il faut ajouter la dimension du batch avec ``unsqueeze(0)``, et utiliser ``model.eval()`` et ``torch.no_grad()``
+        4. Dans l'image 0, il n'y a pas d'image précédente : le joueur reste sur place, comme à l'étape 3. Attention, ``jeu.image(-1)`` ne provoque pas d'erreur, mais montre la dernière image de la partie, donc l'arrivée du fruit : ce serait tricher
+        5. Pour la question 9, comparez les images vues pendant l'entraînement avec celles du niveau 2
+
+**Résultat attendu :** avec ``NUMERO = 0``, 15 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
+
+- Accuracy d'environ 90 % sur le test set
+- Score de plus de 90 % au niveau 1, et entre 10 et 15 % au niveau 2. Ces scores changent de quelques points à chaque entraînement
+
+.. slide::
+
+**Partie B : un CNN pour les deux niveaux**
+
+Votre CNN échoue au niveau 2, car il n'a jamais vu ces images. Que se passe-t-il si on lui en montre pendant l'entraînement ?
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée un nouveau ``Dataset`` de 8000 situations, la moitié au niveau 1 et l'autre moitié au niveau 2. Cette fois, gardez les images en couleur : l'entrée a donc la forme ``[6, 64, 64]``.
+
+.. step::
+    2) Entraîne le même CNN qu'à la partie A, en adaptant seulement la première couche.
+
+.. step::
+    3) Affiche l'accuracy sur le test set, séparément pour les situations du niveau 1 et celles du niveau 2.
+
+.. step::
+    4) Fait jouer ce CNN aux deux niveaux, et compare ses scores avec ceux de la partie A.
+
+**Questions Partie B :**
+
+.. step::
+    5) Pourquoi la couleur est-elle plus utile au niveau 2 qu'au niveau 1 ?
+
+.. step::
+    6) Le score a-t-il baissé au niveau 1 ? Pourquoi ce niveau reste-t-il plus facile ?
+
+.. step::
+    7) Que pourriez-vous changer pour améliorer le score au niveau 2 ? Testez une de vos idées et notez le résultat, même s'il est moins bon.
+
+**Astuce Partie B :**
+
+.. spoiler::
+    .. discoverList::
+        1. Créez deux objets ``Jeu``, un par niveau, et prenez une situation dans l'un puis dans l'autre
+        2. Pour la consigne 3, gardez aussi le niveau de chaque situation dans votre ``Dataset``
+        3. Pour la question 7, vous pouvez changer le nombre de données, le nombre d'epochs, la taille des images ou le nombre de filtres. Ne changez qu'une seule chose à la fois
+
+**Résultat attendu de la partie B :** avec ``NUMERO = 0`` et les mêmes réglages que dans la partie A
+
+- Accuracy d'environ 89 % sur les situations du niveau 1 et 78 % sur celles du niveau 2
+- Score entre 80 et 95 % au niveau 1, et d'environ 60 % au niveau 2
+
+.. slide::
+
+🌶️ Étape 6 (chapitre 6) : gagner au niveau 2
+----------------------
+
+Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les fruits aussi, et il ne faut pas confondre le fruit avec la bombe. La solution : un détecteur qui trouve le fruit dans l'image, puis votre MLP de l'étape 2 qui prédit son arrivée.
+
+**Objectif :** Créer un détecteur avec votre propre CNN, le comparer à YOLO et gagner au niveau 2.
+
+**Partie A : votre CNN de détection**
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Crée un ``Dataset`` de 4000 images du niveau 2, en couleur et redimensionnées en 128 × 128. La cible est la boîte du fruit : les 4 dernières valeurs de ``jeu.boites()[0]``. Séparez-le en train, validation et test comme à l'étape 3.
+
+.. step::
+    2) Définit un CNN qui prédit cette boîte, en adaptant le modèle de la section 6.1 du chapitre 6 à vos images.
+
+.. step::
+    3) Entraîne le CNN et garde les poids de l'epoch qui a la plus petite validation loss.
+
+.. step::
+    4) Calcule sur le test set l'IoU moyen et l'erreur moyenne en pixels sur le centre du fruit. Affichez quelques images avec la vraie boîte et la boîte prédite.
+
+.. step::
+    5) Définit ``trouver_cnn(image)``, qui renvoie la position (x, y) du fruit en pixels, et fait jouer votre IA au niveau 2 avec le joueur de l'étape 4.
+
+**Questions Partie A :**
+
+.. step::
+    6) Comment votre CNN sait-il qu'il doit ignorer la bombe, alors que personne ne lui a dit ce que c'est ?
+
+.. step::
+    7) Que prédirait votre CNN si deux fruits tombaient en même temps ? Testez-le ou expliquez-le.
+
+.. step::
+    8) L'IoU moyen paraît faible, et pourtant l'IA gagne presque toujours. Pourquoi ?
+
+**Astuce Partie A :**
+
+.. spoiler::
+    .. discoverList::
+        1. Avec une image de 128 × 128 et 4 MaxPool, calculez la taille de l'entrée de la première couche ``nn.Linear``
+        2. La boîte est normalisée entre 0 et 1 : multipliez par ``TAILLE`` pour revenir en pixels
+        3. La fonction ``calculate_iou`` est dans la section 6.4 du chapitre 6. Elle attend les coins de la boîte, ``[x1, y1, x2, y2]``, alors que ``jeu.boites()`` et votre CNN donnent le centre et la taille. Convertissez d'abord les deux boîtes : ``x1 = x_center - width / 2``, ``x2 = x_center + width / 2``, et de même pour y
+        4. Pour la question 8, comparez l'erreur en pixels avec la taille du fruit, puis avec la largeur du panier
+
+.. slide::
+
+**Partie B : YOLO**
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Enregistre 300 images du niveau 2 (200 train, 40 validation, 60 test) et leurs labels au format YOLO, avec ``jeu.boites()``. Deux classes : 0 pour le fruit, 1 pour la bombe.
+
+.. step::
+    2) Crée le fichier de configuration YAML, puis entraîne YOLO11n pendant 30 epochs avec ``imgsz=320`` et ``batch=16``.
+
+.. step::
+    3) Évalue YOLO sur le test set (mAP@0.5 et mAP@0.5:0.95) et affiche quelques détections.
+
+.. step::
+    4) Définit ``trouver_yolo(image)``, qui renvoie la position du fruit, et fait jouer votre IA au niveau 2.
+
+.. step::
+    5) Compare votre CNN et YOLO dans un tableau : erreur moyenne sur le centre, nombre de paramètres, temps par image, nombre d'images d'entraînement et score.
+
+.. step::
+    6) Enregistre ``demo_finale.gif`` avec votre meilleure IA au niveau 2.
+
+**Questions Partie B :**
+
+.. step::
+    7) YOLO apprend avec beaucoup moins d'images que votre CNN. Pourquoi y arrive-t-il quand même ?
+
+.. step::
+    8) Que sait faire YOLO que votre CNN ne sait pas faire ?
+
+.. step::
+    9) Lequel choisiriez-vous pour un jeu qui doit tourner à 60 images par seconde ? Justifiez avec vos mesures.
+
+**Astuce Partie B :**
+
+.. spoiler::
+    .. discoverList::
+        1. Un fichier ``.txt`` par image, une ligne par objet : ``classe x_center y_center width height`` (chapitre 6, sections 8.1 et 8.2)
+        2. ``yolo.predict(image, imgsz=320, verbose=False)`` accepte directement une image PIL
+        3. Gardez la détection de classe 0 qui a la plus grande confiance, et prévoyez le cas où YOLO ne trouve aucun fruit
+        4. Pour mesurer le temps par image, faites la moyenne sur 200 images
+
+**Résultat attendu de l'étape 6 :** avec ``NUMERO = 0``, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001 pour votre CNN
+
+- Votre CNN (60 epochs) : IoU moyen d'environ 0.7, erreur moyenne d'environ 4 pixels, score d'environ 95 % au niveau 2
+- YOLO : mAP@0.5 d'environ 0.99, erreur moyenne de moins d'un pixel, score de 100 % au niveau 2
+
+.. slide::
+
+🌶️ Étape 7 (tous les chapitres) : jouer dans le jeu d'un autre
+----------------------
+
+Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-elle encore quand la physique change ? Et combien de données faut-il pour l'adapter ?
+
+**Objectif :** Adapter un modèle déjà entraîné à un nouveau jeu, avec peu de données. C'est le principe du *fine-tuning*.
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Récupère le fichier ``jeu.py`` d'un autre étudiant, renommé ``jeu_voisin.py``, et l'importe à côté du vôtre :
+
+    .. code-block:: python
+
+        import jeu_voisin
+
+        print(VENT, jeu_voisin.VENT)                  # deux physiques différentes
+        positions = jeu_voisin.lancer(160, 5)         # une chute dans l'autre jeu
+        print(jeu_voisin.evaluer(mon_joueur))         # votre joueur dans l'autre jeu
+
+.. step::
+    2) Fait jouer votre MLP de l'étape 2 dans l'autre jeu, sans le réentraîner. Affichez son erreur moyenne en pixels et son score.
+
+.. step::
+    3) Crée 20 chutes de l'autre jeu et entraîne un **nouveau** MLP avec ces 20 chutes seulement.
+
+.. step::
+    4) Reprend une copie de **votre** MLP et continue son entraînement avec les mêmes 20 chutes, avec un learning rate plus petit (0.001).
+
+.. step::
+    5) Recommence les consignes 3 et 4 avec 50, puis 200 chutes, et range les erreurs et les scores dans un tableau.
+
+.. step::
+    6) Fait jouer au niveau 2 de l'autre jeu votre IA complète de l'étape 6 : le détecteur, puis le MLP adapté. Enregistrez un GIF.
+
+**Questions :**
+
+.. step::
+    7) Votre MLP perd-il beaucoup de parties sans réentraînement ? Reliez votre réponse aux valeurs de ``GRAVITE``, ``VENT`` et ``REBOND`` des deux jeux.
+
+.. step::
+    8) Avec 20 chutes, lequel est le meilleur : le nouveau MLP ou le MLP réentraîné ? Pourquoi ?
+
+.. step::
+    9) Que devient cet avantage avec 200 chutes ?
+
+.. step::
+    10) Faut-il aussi réentraîner le détecteur de l'étape 6 ? Pourquoi ?
+
+**Astuce :**
+
+.. spoiler::
+    .. discoverList::
+        1. Copiez le modèle avec ``copy.deepcopy(mlp)``, pour ne pas modifier l'original
+        2. Pour le MLP réentraîné, gardez les moyennes et les écarts-types de **votre** jeu : ses poids ont été appris avec eux
+        3. Utilisez les mêmes 400 chutes de validation de l'autre jeu pour toutes les comparaisons
+        4. Dans votre joueur, ``aller_vers`` fonctionne avec les deux jeux
+
+**Résultat attendu :** votre IA avec ``NUMERO = 0`` dans un jeu avec ``NUMERO = 1``
+
+- Sans réentraînement : erreur moyenne d'environ 39 pixels, score de 39 %
+- Avec 20 chutes : score de 39 % pour le nouveau MLP, et de 60 % pour le MLP réentraîné
+- Avec 50 chutes : score de 90 % pour le nouveau MLP, et de 95 % pour le MLP réentraîné
+- Avec 200 chutes : environ 100 % pour les deux
+- IA complète au niveau 2, avec YOLO et le MLP réentraîné : score d'environ 99 %
+
+.. slide::
+
+📬 À rendre
+----------------------
+
+À déposer sur Moodle, un dépôt par étudiant :
+
+- vos notebooks exécutés, un par étape, avec vos résultats et vos réponses aux questions ;
+- votre fichier ``jeu.py`` ;
+- ``demo_finale.gif``.
+
+.. slide::
+
+🏆 Pour aller plus loin
+----------------------
+
+- **Le tournoi :** faites jouer votre IA de l'étape 6 dans les jeux de toute la classe, sans la réentraîner, et classez les scores.
+- **Moins d'images :** entraînez le CNN de l'étape 6 avec 500 images, avec et sans augmentation de données (chapitre 4), et comparez les scores.
+- **Moins de paramètres :** quel est le plus petit CNN qui garde un score de 90 % au niveau 2 ?
