@@ -305,6 +305,90 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
         plt.show()
 
 .. slide::
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+📖 8. Mesurer la performance des gradients avec le profiler d'autograd
+-------------------
+
+Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
+
+- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche (présenté au chapitre 5, section 3.4, là où il sert le plus).
+- ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
+
+.. slide::
+8.1. Rôle du profiler
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``torch.autograd.profiler.profile`` pour profiler le calcul des gradients ce qui permet de :
+
+- Mesurer le temps et la mémoire consommés par chaque opération.
+- Identifier les goulots d'étranglement dans le réseau.
+- Optimiser et débugger les modèles complexes.
+
+
+.. slide::
+8.2. Exemple d'utilisation du profiler pour l'exemple de régression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
+
+.. code-block:: python
+
+    ...
+
+    # torch.autograd.profiler est utilisé dans ce chapitre pour la simplicité
+    # Pour des usages avancés (timeline, TensorBoard), on peut utiliser torch.profiler
+    import torch.autograd.profiler as profiler
+
+    # Faire un profiling sur une seule passe avant la boucle d'entraînement
+    # use_device : mesure aussi le GPU s'il est disponible
+    use_device = "cuda" if torch.cuda.is_available() else None
+    with profiler.profile(use_device=use_device, profile_memory=True) as prof_dummy:
+        # Forward + backward sur le modèle standardisé
+        pred_std = model_std(X_stdized)
+        loss_std = ((pred_std - y)**2).mean()
+        optimizer_std.zero_grad()
+        loss_std.backward()
+
+    # Afficher le profil CPU (temps d'exécution)
+    print("Profil CPU (une seule passe, avant l'entraînement) :")
+    print(prof_dummy.key_averages().table(sort_by="cpu_time_total"))
+
+    # Afficher le profil GPU (mémoire consommée)
+    print(prof_dummy.key_averages().table(
+        sort_by="self_cuda_memory_usage", row_limit=10))
+
+    ...
+
+.. slide::
+**Conclusion** : 
+
+    - On peut profiler à la fois le **temps CPU** et la **mémoire GPU**.
+    - On utilise :
+        - ``cpu_time_total`` pour identifier les opérations coûteuses en calcul,
+        - ``self_cuda_memory_usage`` pour repérer celles qui consomment le plus de mémoire GPU.
+    - Le profiler ralentit fortement l'exécution : il ne doit pas être utilisé pendant tout l’entraînement, mais seulement ponctuellement pour analyser ou optimiser.
+
+    - Chaque opération exécutée sur le CPU par PyTorch y est listée avec :
+        - ``Self CPU %`` : temps passé directement dans l’opération.
+        - ``CPU total %`` : temps total incluant les sous-opérations.
+        - ``# of Calls`` : nombre d’appels à l’opération.
+
+    - Chaque opération exécutée sur le GPU par PyTorch y est listée avec :
+        - ``Self CUDA Memory Usage`` : mémoire GPU utilisée directement par l’opération.
+        - ``CUDA Memory Usage`` : mémoire totale incluant les sous-opérations.
+        - ``# of Calls`` : nombre d’appels à l’opération.
+
+    - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
+    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
+    - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
+    - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
+
+    - Pour un petit MLP, le plus coûteux est le calcul des couches linéaires et du backward. Sur des modèles plus grands ou avec GPU, ces informations sont cruciales pour comprendre et améliorer les performances.
+
+.. slide::
 ⚖️ Exercice 2 : Comparaison de l'entraînement d'un MLP sur données brutes et standardisées
 ---------------------------
 
@@ -470,90 +554,6 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
             :alt: Comparaison MLP petit vs grand
             :align: center
 
-
-.. slide::
-
-📚 Pour aller plus loin
-----------------------
-
-.. slide::
-📖 8. Mesurer la performance des gradients avec le profiler d'autograd
--------------------
-
-Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
-
-- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche (présenté au chapitre 5, section 3.4, là où il sert le plus).
-- ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
-
-.. slide::
-8.1. Rôle du profiler
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``torch.autograd.profiler.profile`` pour profiler le calcul des gradients ce qui permet de :
-
-- Mesurer le temps et la mémoire consommés par chaque opération.
-- Identifier les goulots d'étranglement dans le réseau.
-- Optimiser et débugger les modèles complexes.
-
-
-.. slide::
-8.2. Exemple d'utilisation du profiler pour l'exemple de régression
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
-
-.. code-block:: python
-
-    ...
-
-    # torch.autograd.profiler est utilisé dans ce chapitre pour la simplicité
-    # Pour des usages avancés (timeline, TensorBoard), on peut utiliser torch.profiler
-    import torch.autograd.profiler as profiler
-
-    # Faire un profiling sur une seule passe avant la boucle d'entraînement
-    # use_device : mesure aussi le GPU s'il est disponible
-    use_device = "cuda" if torch.cuda.is_available() else None
-    with profiler.profile(use_device=use_device, profile_memory=True) as prof_dummy:
-        # Forward + backward sur le modèle standardisé
-        pred_std = model_std(X_stdized)
-        loss_std = ((pred_std - y)**2).mean()
-        optimizer_std.zero_grad()
-        loss_std.backward()
-
-    # Afficher le profil CPU (temps d'exécution)
-    print("Profil CPU (une seule passe, avant l'entraînement) :")
-    print(prof_dummy.key_averages().table(sort_by="cpu_time_total"))
-
-    # Afficher le profil GPU (mémoire consommée)
-    print(prof_dummy.key_averages().table(
-        sort_by="self_cuda_memory_usage", row_limit=10))
-
-    ...
-
-.. slide::
-**Conclusion** : 
-
-    - On peut profiler à la fois le **temps CPU** et la **mémoire GPU**.
-    - On utilise :
-        - ``cpu_time_total`` pour identifier les opérations coûteuses en calcul,
-        - ``self_cuda_memory_usage`` pour repérer celles qui consomment le plus de mémoire GPU.
-    - Le profiler ralentit fortement l'exécution : il ne doit pas être utilisé pendant tout l’entraînement, mais seulement ponctuellement pour analyser ou optimiser.
-
-    - Chaque opération exécutée sur le CPU par PyTorch y est listée avec :
-        - ``Self CPU %`` : temps passé directement dans l’opération.
-        - ``CPU total %`` : temps total incluant les sous-opérations.
-        - ``# of Calls`` : nombre d’appels à l’opération.
-
-    - Chaque opération exécutée sur le GPU par PyTorch y est listée avec :
-        - ``Self CUDA Memory Usage`` : mémoire GPU utilisée directement par l’opération.
-        - ``CUDA Memory Usage`` : mémoire totale incluant les sous-opérations.
-        - ``# of Calls`` : nombre d’appels à l’opération.
-
-    - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
-    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
-    - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
-    - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
-
-    - Pour un petit MLP, le plus coûteux est le calcul des couches linéaires et du backward. Sur des modèles plus grands ou avec GPU, ces informations sont cruciales pour comprendre et améliorer les performances.
 
 .. slide::
 🏋️ Exercices Supplémentaires
