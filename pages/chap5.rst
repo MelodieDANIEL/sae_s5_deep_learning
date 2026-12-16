@@ -15,7 +15,7 @@ Chapitre 5 — Classification d'images avec un CNN
    - Calculer une convolution 2D et interpréter ce que détecte un filtre.
    - Utiliser les couches de convolution pour le traitement d'images.
    - Appliquer les techniques de pooling pour réduire la dimensionnalité.
-   - Sauvegarder et charger les poids d'un modèle entraîné.
+   - Inspecter la forme de sortie et le nombre de paramètres de chaque couche avec ``torchsummary``.
    - Utiliser les datasets PyTorch pour organiser vos données.
 
 .. slide::
@@ -556,6 +556,21 @@ Quelques remarques sur ce code :
    # torch.Size([4, 10]) : 10 scores (un par classe) pour chacune des 4 images
    print(f"Output shape: {output.shape}")
 
+Pour voir la forme de sortie et le nombre de paramètres de **chaque couche**, on peut utiliser ``torchsummary``. Il faut d'abord l'installer :
+
+.. code-block:: bash
+
+    uv add torch-summary
+
+.. code-block:: python
+
+   from torchsummary import summary
+
+   # (3, 224, 224) : dimensions d'une image, hors batch
+   summary(model, (3, 224, 224), device="cpu")
+
+Pour chaque couche, on voit le type de couche (Conv2d, ReLU, MaxPool2d…), la forme de sortie (``-1`` désigne la dimension du batch) et le nombre de paramètres ; en bas du tableau, le nombre total de paramètres et de paramètres entraînables. C'est le moyen le plus rapide de trouver la taille d'entrée de la première ``nn.Linear`` après ``Flatten``.
+
 .. warning::
 
    ⚠️ **Adaptation nécessaire selon vos données**
@@ -703,52 +718,10 @@ PyTorch fournit de nombreux datasets prêts à l'emploi dans ``torchvision.datas
 
 .. slide::
 
-📖 5. Sauvegarder et charger les poids d'un modèle
+📖 5. Récapitulatif 
 ----------------------
 
-Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour pouvoir le réutiliser plus tard sans tout ré-entraîner.
-
-5.1. Sauvegarder et charger les poids
-~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   # Sauvegarder les poids après l'entraînement
-   torch.save(model.state_dict(), 'poids.pth')
-
-   # Plus tard : recréer le modèle, puis charger les poids
-   model = CNNWithPooling(num_classes=10)
-   model.load_state_dict(torch.load('poids.pth'))
-   model.eval()    # mode évaluation
-
-``model.state_dict()`` contient tous les poids du modèle. Pour les recharger, il faut recréer un modèle avec exactement les mêmes couches.
-
-5.2. Reprendre un entraînement
-~~~~~~~~~~~~~~~~~~~
-
-Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'epoch, dans un dictionnaire :
-
-.. code-block:: python
-
-   # Sauvegarder (par exemple à la fin de chaque epoch)
-   torch.save({
-       'epoch': epoch,
-       'model_state_dict': model.state_dict(),
-       'optimizer_state_dict': optimizer.state_dict(),
-   }, 'checkpoint.pth')
-
-   # Reprendre l'entraînement
-   checkpoint = torch.load('checkpoint.pth')
-   model.load_state_dict(checkpoint['model_state_dict'])
-   optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'epoch suivante
-
-.. slide::
-
-📖 6. Récapitulatif 
-----------------------
-
-6.1. Pipeline complet d'entraînement
+5.1. Pipeline complet d'entraînement
 ~~~~~~~~~~~~~~~~~~~
 
 Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vues :
@@ -936,7 +909,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
 
 .. slide::
 
-6.2. Pipeline complet d'inférence (test final)
+5.2. Pipeline complet d'inférence (test final)
 ~~~~~~~~~~~
 
 Après l'entraînement, évaluez le modèle sur le test set pour obtenir les performances finales :
@@ -1010,7 +983,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
 
 .. slide::
 
-6.3. Bonnes pratiques
+5.3. Bonnes pratiques
 ~~~~~~~~~~~~~~~~~~~
 
 **Organisation des données** :
@@ -1037,7 +1010,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
 
 1. Sauvegarder le meilleur modèle basé sur la validation loss
 2. Sauvegarder régulièrement des checkpoints pour pouvoir reprendre
-3. Sauvegarder les poids avec ``state_dict()`` (section 5)
+3. Sauvegarder les poids avec ``state_dict()`` (chapitre 3, section 3.3)
 
 .. slide::
 

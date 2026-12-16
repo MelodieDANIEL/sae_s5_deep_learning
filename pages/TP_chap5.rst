@@ -380,7 +380,7 @@ Dans cet exercice, vous allez entraîner un CNN avec et sans augmentation de don
     - Validation loss et validation accuracy
 
 .. step::
-    6) Implémente un système de sauvegarde qui garde le meilleur modèle : celui qui a la plus petite validation loss (comme dans la section 6.1 du cours), dans un fichier par modèle (``best_model_A.pth`` et ``best_model_B.pth``)
+    6) Implémente un système de sauvegarde qui garde le meilleur modèle : celui qui a la plus petite validation loss (comme dans la section 5.1 du cours), dans un fichier par modèle (``best_model_A.pth`` et ``best_model_B.pth``)
 
 .. step::
     7) Trace les courbes d'apprentissage dans une figure de 2 × 2 subplots, une ligne par modèle (A, puis B) :
@@ -389,7 +389,7 @@ Dans cet exercice, vous allez entraîner un CNN avec et sans augmentation de don
     - à droite : train et validation accuracy
 
 .. step::
-    8) Recharge le meilleur modèle A et le meilleur modèle B (``load_state_dict``, section 5 du cours), évalue-les sur le test set et affiche :
+    8) Recharge le meilleur modèle A et le meilleur modèle B (``load_state_dict``, chapitre 3, section 3.3), évalue-les sur le test set et affiche :
     
     - Test accuracy finale
     - Matrice de confusion
@@ -817,7 +817,7 @@ Dans cet exercice, vous allez implémenter un système complet d'entraînement a
             # learning rate actuel (à stocker pour repérer quand il change)
             lr = optimizer.param_groups[0]['lr']
 
-        **Pour la question 12 :** relisez la section 5.1 du cours.
+        **Pour la question 12 :** relisez le chapitre 3, section 3.3.
 
 
 **Résultats attendus :**

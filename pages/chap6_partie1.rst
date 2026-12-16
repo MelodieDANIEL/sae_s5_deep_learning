@@ -39,7 +39,7 @@ Au chapitre 5, nous avons travaillé sur la **classification d'images** : le mod
 
    # Classification : une image → une classe
    outputs = model(images)                # [batch, num_classes] : un score par classe
-   # classe prédite pour chaque image (chapitre 5, section 6.1)
+   # classe prédite pour chaque image (chapitre 5, section 5.1)
    _, predicted = torch.max(outputs, 1)
    print(f"La première image contient : {classes[predicted[0]]}")
 
@@ -952,7 +952,7 @@ Chargez le dataset et découpez-le en train/val/test :
        classes_file='dataset_yolo/classes.txt'
    )
 
-   # Diviser en train (70 %), val (15 %) et test (15 %), cf. chapitre 5, section 6.1
+   # Diviser en train (70 %), val (15 %) et test (15 %), cf. chapitre 5, section 5.1
    proportions = [0.70, 0.15, 0.15]
    train_dataset, val_dataset, test_dataset = random_split(
        full_dataset, proportions, generator=torch.Generator().manual_seed(42)

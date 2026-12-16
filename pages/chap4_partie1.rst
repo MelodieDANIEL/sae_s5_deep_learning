@@ -176,6 +176,22 @@ Selon la bibliothèque, l'ordre des dimensions n'est pas le même (exemples avec
 - **channel-first** $$(C, H, W)$$ : **PyTorch** → ``(3, 482, 644)``.
 - **batch** $$(N, C, H, W)$$ : PyTorch traite les données par batch (voir chapitre 3) → ``(32, 3, 482, 644)`` pour 32 images.
 
+**Passer d'un ordre à l'autre : ``permute``**
+
+- ``permute`` réarrange les dimensions dans un nouvel ordre.  
+- On s'en sert pour passer de $$(H, W, C)$$ (NumPy, PIL, Matplotlib) à $$(C, H, W)$$ (PyTorch), et inversement.
+
+.. code-block:: python
+
+   import torch
+
+   img = torch.rand(482, 644, 3)          # une image (H, W, C), comme NumPy la donne
+   print("Avant permute :", img.shape)    # torch.Size([482, 644, 3])
+
+   # nouvel ordre : l'ancienne dimension 2 (C), puis 0 (H), puis 1 (W)
+   img_t = img.permute(2, 0, 1)
+   print("Après permute :", img_t.shape)  # torch.Size([3, 482, 644]) -> (C, H, W)
+
 💡 Une seule image de 482 × 644 pixels contient déjà $$482 \times 644 \times 3 = 931\,224$$ valeurs, contre seulement 4 valeurs pour une fleur du jeu de données Iris. C'est pour cela que l'on utilisera des réseaux adaptés aux images au chapitre 5 !
 
 .. slide::

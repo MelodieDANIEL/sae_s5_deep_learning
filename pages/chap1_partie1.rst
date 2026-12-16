@@ -73,129 +73,7 @@ Les tenseurs à haute dimension sont très utilisés en deep learning (par exemp
    Vous devez copier-coller les exemples de code ci-dessous dans un notebook Jupyter pour les tester et voir les affichages.
 
 .. slide::
-    
-📖 3. Création de tenseurs
-----------------------
-
-Il existe plusieurs manières de créer un tenseur en PyTorch.
-
-3.1. À partir de données Python (listes ou tuples)
-~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   # Depuis une liste
-   a = torch.tensor([1, 2, 3])
-   print(a)
-
-   # Depuis une liste de listes (matrice)
-   b = torch.tensor([[1, 2, 3], [4, 5, 6]])
-   print(b)
-
-   # On peut aussi spécifier le type de données
-   c = torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32)
-   print(c, c.dtype)
-
-.. slide::
-3.2. Avec des fonctions de construction
-~~~~~~~~~~~~~~~~~~~
-.. code-block:: python
-
-   # Tenseur rempli de zéros
-   z = torch.zeros(2, 3)
-   print(z)
-
-   # Tenseur rempli de uns
-   o = torch.ones(2, 3)
-   print(o)
-
-   # Tenseur vide (valeurs non initialisées)
-   e = torch.empty(2, 3)
-   print(e)
-
-   # Identité (matrice diagonale)
-   eye = torch.eye(3)
-   print(eye)
-
-.. slide::
-3.3. Avec des suites régulières
-~~~~~~~~~~~~~~~~~~~
-PyTorch permet de générer facilement des suites de nombres avec des pas réguliers. Deux fonctions sont particulièrement utiles :
-
-1. **torch.arange(debut, fin, pas)**  
-
-   - Crée une suite en commençant à ``debut``  
-   - S’arrête avant ``fin`` (attention, la borne supérieure est exclue !)  
-   - Utilise le ``pas`` indiqué  
-
-.. code-block:: python
-
-   # De 0 à 8 inclus, avec un pas de 2
-   r = torch.arange(0, 10, 2)
-   print("torch.arange(0, 10, 2) :", r)
-
-   # De 5 à 20 exclu, avec un pas de 3
-   r2 = torch.arange(5, 20, 3)
-   print("torch.arange(5, 20, 3) :", r2)
-
-   # ⚠️ Remarque : la borne supérieure (ici 10 ou 20) n'est jamais incluse
-
-.. slide::
-2. **torch.linspace(debut, fin, steps)**  
-
-   - Crée une suite de ``steps`` valeurs régulièrement espacées  
-   - Inclut **à la fois** ``debut`` et ``fin``  
-
-.. code-block:: python
-
-   # 5 valeurs entre 0 et 1 inclus
-   l = torch.linspace(0, 1, steps=5)
-   print("torch.linspace(0, 1, steps=5) :", l)
-
-   # 4 valeurs entre -1 et 1 inclus
-   l2 = torch.linspace(-1, 1, steps=4)
-   print("torch.linspace(-1, 1, steps=4) :", l2)
-
-**Résumé des différences**
-
-- ``arange`` → on fixe le **pas** entre les valeurs, la fin est exclue.  
-- ``linspace`` → on fixe le **nombre de valeurs**, la fin est incluse.  
-
-Exemple comparatif :
-
-.. code-block:: python
-
-   print(torch.arange(0, 1, 0.25))   # [0.00, 0.25, 0.50, 0.75]
-   print(torch.linspace(0, 1, 5))    # [0.00, 0.25, 0.50, 0.75, 1.00]
-
-
-.. slide::
-3.4. Avec des nombres aléatoires
-~~~~~~~~~~~~~~~~~~~
-
-⚠️ Dans les exemples suivants, un crochet signifie que la borne est incluse, et une parenthèse qu'elle est exclue. Par exemple, [0, 1) contient 0, mais pas 1.
-
-.. code-block:: python
-
-   # Uniforme entre [0, 1)
-   u = torch.rand(2, 2)
-   print("Uniforme [0,1) :\n", u)
-
-   # Distribution normale (moyenne=0, écart-type=1)
-   n = torch.randn(2, 2)
-   print("Normale standard (0,1) :\n", n)
-
-   # Distribution normale avec moyenne (mean) et écart-type (std) choisis
-   custom = torch.normal(mean=2.0, std=3.0, size=(2,2))
-   print("Normale (moyenne=2, écart-type=3) :\n", custom)
-
-   # Fixer la graine pour la reproductibilité
-   torch.manual_seed(42)
-   print("Reproductibilité :\n", torch.rand(2, 2))  # toujours le même résultat
-
-
-.. slide::
-📖 4. Connaître la forme d'un tenseur
+📖 3. Connaître la forme d'un tenseur
 ------------------------
 
 Un tenseur peut avoir n’importe quelle dimension. L'attribut ``.shape`` (sans parenthèses) donne sa taille.
@@ -224,7 +102,7 @@ Un tenseur peut avoir n’importe quelle dimension. L'attribut ``.shape`` (sans 
 
 
 .. slide::
-📖 5. Types de tenseurs et conversion
+📖 4. Types de tenseurs et conversion
 ------------------------
 
 - Vous pouvez spécifier le type de données (``dtype``) lors de la création :
@@ -248,184 +126,12 @@ Un tenseur peut avoir n’importe quelle dimension. L'attribut ``.shape`` (sans 
    print(x_float64, x_float64.dtype)
 
 .. slide::
-📖 6. Opérations de base
-------------------------
-
-PyTorch supporte de nombreuses opérations sur les tenseurs :
-
-.. code-block:: python
-
-   a = torch.tensor([1, 2, 3])
-   b = torch.tensor([4, 5, 6])
-
-   # Addition
-   print(a + b)
-
-   # Multiplication élément par élément
-   print(a * b)
-
-   # Produit matriciel
-   mat1 = torch.rand(2, 3)
-   mat2 = torch.rand(3, 4)
-   print(torch.mm(mat1, mat2))
-
-.. slide::
-📖 7. Tenseurs sur GPU
-------------------------
-
-Pour profiter de l’accélération GPU, il suffit de déplacer un tenseur sur le device CUDA. Pour cela, on a 3 options :
-
-7.1. Placer un tenseur directement sur le GPU lors de sa création
-~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   if torch.cuda.is_available():
-       device = torch.device("cuda")
-       tenseur_gpu = torch.zeros(2, 3, device=device)
-       print("Tenseur sur GPU :", tenseur_gpu)
-   else:
-       print("Pas de GPU disponible, utilisation du CPU.")
-
-.. slide::
-7.2. Déplacer un tenseur existant sur le GPU avec ``.to(device)``
-~~~~~~~~~~~~~~~~~~~~
-.. code-block:: python
-
-   if torch.cuda.is_available():
-       device = torch.device("cuda")
-       x_gpu = x.to(device)
-       print("Tenseur sur GPU :", x_gpu)
-   else:
-       print("Pas de GPU disponible, utilisation du CPU.")
-
-.. slide::
-7.3. Forcer la création de tous les tenseurs sur le GPU
-~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   if torch.cuda.is_available():
-       device = torch.device("cuda")
-       torch.set_default_device(device)
-       x_defaut_gpu = torch.zeros(2, 3)  # sera créé sur le GPU par défaut
-       print("Tenseur par défaut sur GPU :", x_defaut_gpu)
-       torch.set_default_device("cpu")  # revenir au CPU par défaut pour la suite
-   else:
-       print("Pas de GPU disponible, utilisation du CPU.")
-
-.. slide::
-📖 8.  Manipulation avancée des tenseurs
---------------------
-
-Une fois créés, les tenseurs peuvent être transformés et réarrangés. PyTorch fournit de nombreuses fonctions pour modifier leur forme, leurs dimensions ou leur ordre.
-
-8.1. Changer la forme avec ``view`` et ``reshape``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela exige des pas mémoire compatibles : le plus souvent, un tenseur contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
-Certaines opérations, comme la transposition (``t()``), rendent le tenseur non contigu, et dans ce cas ``view`` peut échouer.
-- ``reshape`` : similaire à ``view``, mais plus flexible car il tente d’utiliser la mémoire existante, mais crée une copie si nécessaire. ``reshape`` fonctionne aussi sur un tenseur non contigu (mais le nombre d'éléments doit rester le même).
-
-.. code-block:: python
-
-   x = torch.arange(12)   # tenseur 1D [0, 1, ..., 11]
-   print("x :", x)
-
-   # Transformer en matrice 3x4
-   x_view = x.view(3, 4)
-   print("view en 3x4 :\n", x_view)
-
-   # Transformer en matrice 2x6
-   x_reshape = x.reshape(2, 6)
-   print("reshape en 2x6 :\n", x_reshape)
-
-.. slide::
-Autre exemple pour illustrer la différence entre ``view`` et ``reshape`` :
-
-.. code-block:: python
-
-   # Création d'un tenseur 2x3
-   x = torch.arange(6).view(2, 3)
-   print("x :\n", x)
-   print("Contigu :", x.is_contiguous())
-
-   # Transposition → rend le tenseur non contigu
-   y = x.t()
-   print("\ny (transposé) :\n", y)
-   print("Contigu :", y.is_contiguous())
-
-   # view échoue sur un tenseur non contigu
-   try:
-       z = y.view(6)
-   except Exception as e:
-       print("\nErreur avec view :", e)
-
-   # reshape fonctionne toujours
-   z2 = y.reshape(6)
-   print("\nreshape fonctionne :", z2)
-
-.. slide::
-8.2. Changer l’ordre des dimensions : ``permute``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-- ``permute`` réarrange les dimensions dans un nouvel ordre.  
-- Très utile pour manipuler les données d’images ou de séquences.
-
-.. code-block:: python
-
-   # Exemple avec un tenseur 3D (batch, hauteur, largeur)
-   t = torch.randn(2, 3, 4)  # forme (2, 3, 4)
-   print("Tenseur original :", t.shape)
-
-   # Inverser l'ordre (largeur, hauteur, batch)
-   p = t.permute(2, 1, 0)
-   print("Après permute :", p.shape)
-
-.. slide::
-8.3. Ajouter ou supprimer des dimensions : ``unsqueeze`` et ``squeeze``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-- ``unsqueeze(dim)`` : ajoute une dimension de taille 1 à la position ``dim``.  
-- ``squeeze()`` : supprime toutes les dimensions de taille 1.  
-
-.. code-block:: python
-
-   v = torch.tensor([1, 2, 3])
-   print("Forme initiale :", v.shape)
-
-   v_unsq = v.unsqueeze(0)  # ajoute une dimension au début
-   print("Après unsqueeze(0) :", v_unsq.shape)
-
-   v_sq = v_unsq.squeeze()  # supprime les dimensions de taille 1
-   print("Après squeeze() :", v_sq.shape)
-
-.. slide::
-8.4. Concaténer ou empiler des tenseurs
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-- ``torch.cat`` : concatène le long d’une dimension existante.  
-- ``torch.stack`` : empile en ajoutant une nouvelle dimension.  
-
-.. code-block:: python
-
-   a = torch.tensor([1, 2, 3])
-   b = torch.tensor([4, 5, 6])
-
-   cat = torch.cat((a, b), dim=0)
-   print("torch.cat :", cat)
-
-   stack = torch.stack((a, b), dim=0)
-   print("torch.stack :", stack)
-   print("Forme de stack :", stack.shape)
-
-.. slide::
-📖 9. Autograd avec PyTorch
+📖 5. Autograd avec PyTorch
 -----------------------
 
 En Deep Learning, nous travaillons souvent avec des fonctions compliquées dépendant de plusieurs variables. Pour entraîner un modèle, nous avons besoin de calculer automatiquement les dérivées de ces fonctions. C'est là qu'intervient Autograd qui est le moteur de différentiation automatique de PyTorch. 
 
-9.1. Création d'un tenseur suivi
+5.1. Création d'un tenseur suivi
 ~~~~~~~~~~~~~~~~~~~
 
 Pour qu'un tenseur suive les opérations et calcule les gradients automatiquement, il faut définir ``requires_grad=True`` :
@@ -439,7 +145,7 @@ Ici, ``x`` est un tenseur avec suivi des gradients. Toutes les opérations futur
 
 
 .. slide::
-9.2. Opérations sur les tenseurs
+5.2. Opérations sur les tenseurs
 ~~~~~~~~~~~~~~~~~~~
 
 Toutes les opérations effectuées sur ce tenseur sont automatiquement enregistrées dans un graphe computationnel dynamique.
@@ -457,12 +163,12 @@ Dans ce cas :
 Chaque opération devient un nœud du graphe et PyTorch garde la trace des dépendances pour pouvoir calculer les gradients.
 
 .. slide::
-📖 10. Graphe computationnel
+📖 6. Graphe computationnel
 -----------------------------
 
 Un graphe computationnel est une structure qui représente toutes les opérations effectuées sur les tenseurs. Chaque nœud du graphe correspond à un tenseur ou à une opération mathématique, et les arêtes indiquent les dépendances entre eux.
 
-10.1. ``torchviz``
+6.1. ``torchviz``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Pour visualiser le graphe dans PyTorch, on peut utiliser ``torchviz`` (qu'il faudra installer avec ``uv add torchviz``)  :
 
@@ -480,7 +186,7 @@ Cela produira une image avec des nœuds pour chaque opération et des flèches i
 - Le graphe permet à PyTorch de savoir quelles dérivées calculer et dans quel ordre.
 
 .. slide::
-10.2. Note sur le graphe généré par PyTorch
+6.2. Note sur le graphe généré par PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quand on visualise le graphe interne avec un outil comme ``torchviz`` :
@@ -493,7 +199,7 @@ Quand on visualise le graphe interne avec un outil comme ``torchviz`` :
   dans la variable d’entrée (ici ``x.grad``).
 
 .. slide::
-📖 11. Calcul des gradients et rétropropagation 
+📖 7. Calcul des gradients et rétropropagation 
 -----------------------
 
 Autograd utilise ce graphe pour calculer automatiquement les dérivées par rapport à ``x``, en utilisant la méthode ``backward()`` :
@@ -508,7 +214,7 @@ Autograd utilise ce graphe pour calculer automatiquement les dérivées par rapp
 
 
 .. slide::
-11.1. But de la rétropropagation
+7.1. But de la rétropropagation
 ~~~~~~~~~~~~~~
 
 Le but est de minimiser une fonction de perte en ajustant les paramètres du modèle. La rétropropagation permet de calculer efficacement les gradients nécessaires pour mettre à jour ces paramètres via des algorithmes d'optimisation comme la descente de gradient.
@@ -534,7 +240,7 @@ Par exemple si $$f(x) = x^2$$ alors :
    **Attention** : un gradient nul peut aussi correspondre à un maximum. En apprentissage, on espère converger vers un minimum.
 
 .. slide::
-11.2. Principe de la rétropropagation
+7.2. Principe de la rétropropagation
 ~~~~~~~~~~~~~~~~~
 
 Le principe de la rétropropagation signifie que PyTorch parcourt le graphe **en sens inverse** pour faire le calcul des dérivées. Si on repart sur l'exemple de la section précédente, la rétropropagation dans PyTorch :
@@ -545,7 +251,7 @@ Le principe de la rétropropagation signifie que PyTorch parcourt le graphe **en
 3. Stocke le gradient dans ``x.grad``.
 
 .. slide::
-11.3. Calcul des gradients dans notre exemple
+7.3. Calcul des gradients dans notre exemple
 ~~~~~~~~~~~~~~~~~
 
 - $$\frac{dz}{dy} = 1$$ car $$z = y.sum()$$ 
@@ -559,7 +265,7 @@ On obtient donc :
     print(x.grad)  # tensor([7., 9.])
 
 .. slide::
-11.4. Détail du calcul des gradients
+7.4. Détail du calcul des gradients
 ~~~~~~~~~~~~~~~~~
 
 On a $$y = [y_1, y_2] = [x_1² + 3x_1,  x_2² + 3x_2]$$ et $$z = y_1 + y_2$$.
@@ -585,7 +291,7 @@ $$\frac{dz}{dx} = [\frac{dz}{dx_1}, \frac{dz}{dx_2}] = \frac{dz}{dy} * \frac{dy}
 et donc $$\frac{dz}{dx} = [2x_1 + 3, 2x_2 + 3]$$. Ce calcul terme à terme vaut parce que $$y_i$$ ne dépend que de $$x_i$$ ; en général, $$\frac{\partial z}{\partial x_j} = \sum_i \frac{\partial z}{\partial y_i} \frac{\partial y_i}{\partial x_j}$$. 
 
 .. slide::
-11.5. Résultat numérique pour notre exemple 
+7.5. Résultat numérique pour notre exemple 
 ~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
@@ -601,11 +307,11 @@ Car :
 Ainsi, Autograd reproduit automatiquement ce calcul grâce au graphe computationnel et à la règle de la chaîne.
 
 .. slide::
-📖 12. Manipuler les tenseurs sans gradients 
+📖 8. Manipuler les tenseurs sans gradients 
 ---------------------
 En PyTorch, il est souvent utile de séparer certaines opérations du calcul des gradients. Voici deux outils pour cela : ``.detach()`` et ``torch.no_grad()``.
 
-12.1. ``.detach()``
+8.1. ``.detach()``
 ~~~~~~~~~~~~~~~~~~
 
 - Crée un nouveau tenseur avec les mêmes valeurs que l’original, mais sans suivre le calcul des gradients.
@@ -619,7 +325,7 @@ En PyTorch, il est souvent utile de séparer certaines opérations du calcul des
    print(z)
 
 .. slide::
-12.2. ``torch.no_grad()``
+8.2. ``torch.no_grad()``
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Contexte qui empêche toutes les opérations à l’intérieur de lui de calculer des gradients.
@@ -676,3 +382,262 @@ Copier un tenseur : ``.clone()``
 
    y_clone = y.clone()
    print(y_clone)
+
+.. slide::
+    
+📖 9. Création de tenseurs
+----------------------
+
+Il existe plusieurs manières de créer un tenseur en PyTorch.
+
+9.1. À partir de données Python (listes ou tuples)
+~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   # Depuis une liste
+   a = torch.tensor([1, 2, 3])
+   print(a)
+
+   # Depuis une liste de listes (matrice)
+   b = torch.tensor([[1, 2, 3], [4, 5, 6]])
+   print(b)
+
+   # On peut aussi spécifier le type de données
+   c = torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32)
+   print(c, c.dtype)
+
+.. slide::
+9.2. Avec des fonctions de construction
+~~~~~~~~~~~~~~~~~~~
+.. code-block:: python
+
+   # Tenseur rempli de zéros
+   z = torch.zeros(2, 3)
+   print(z)
+
+   # Tenseur rempli de uns
+   o = torch.ones(2, 3)
+   print(o)
+
+   # Tenseur vide (valeurs non initialisées)
+   e = torch.empty(2, 3)
+   print(e)
+
+   # Identité (matrice diagonale)
+   eye = torch.eye(3)
+   print(eye)
+
+.. slide::
+9.3. Avec des suites régulières
+~~~~~~~~~~~~~~~~~~~
+PyTorch permet de générer facilement des suites de nombres avec des pas réguliers. Deux fonctions sont particulièrement utiles :
+
+1. **torch.arange(debut, fin, pas)**  
+
+   - Crée une suite en commençant à ``debut``  
+   - S’arrête avant ``fin`` (attention, la borne supérieure est exclue !)  
+   - Utilise le ``pas`` indiqué  
+
+.. code-block:: python
+
+   # De 0 à 8 inclus, avec un pas de 2
+   r = torch.arange(0, 10, 2)
+   print("torch.arange(0, 10, 2) :", r)
+
+   # De 5 à 20 exclu, avec un pas de 3
+   r2 = torch.arange(5, 20, 3)
+   print("torch.arange(5, 20, 3) :", r2)
+
+   # ⚠️ Remarque : la borne supérieure (ici 10 ou 20) n'est jamais incluse
+
+.. slide::
+2. **torch.linspace(debut, fin, steps)**  
+
+   - Crée une suite de ``steps`` valeurs régulièrement espacées  
+   - Inclut **à la fois** ``debut`` et ``fin``  
+
+.. code-block:: python
+
+   # 5 valeurs entre 0 et 1 inclus
+   l = torch.linspace(0, 1, steps=5)
+   print("torch.linspace(0, 1, steps=5) :", l)
+
+   # 4 valeurs entre -1 et 1 inclus
+   l2 = torch.linspace(-1, 1, steps=4)
+   print("torch.linspace(-1, 1, steps=4) :", l2)
+
+**Résumé des différences**
+
+- ``arange`` → on fixe le **pas** entre les valeurs, la fin est exclue.  
+- ``linspace`` → on fixe le **nombre de valeurs**, la fin est incluse.  
+
+Exemple comparatif :
+
+.. code-block:: python
+
+   print(torch.arange(0, 1, 0.25))   # [0.00, 0.25, 0.50, 0.75]
+   print(torch.linspace(0, 1, 5))    # [0.00, 0.25, 0.50, 0.75, 1.00]
+
+
+.. slide::
+9.4. Avec des nombres aléatoires
+~~~~~~~~~~~~~~~~~~~
+
+⚠️ Dans les exemples suivants, un crochet signifie que la borne est incluse, et une parenthèse qu'elle est exclue. Par exemple, [0, 1) contient 0, mais pas 1.
+
+.. code-block:: python
+
+   # Uniforme entre [0, 1)
+   u = torch.rand(2, 2)
+   print("Uniforme [0,1) :\n", u)
+
+   # Distribution normale (moyenne=0, écart-type=1)
+   n = torch.randn(2, 2)
+   print("Normale standard (0,1) :\n", n)
+
+   # Distribution normale avec moyenne (mean) et écart-type (std) choisis
+   custom = torch.normal(mean=2.0, std=3.0, size=(2,2))
+   print("Normale (moyenne=2, écart-type=3) :\n", custom)
+
+   # Fixer la graine pour la reproductibilité
+   torch.manual_seed(42)
+   print("Reproductibilité :\n", torch.rand(2, 2))  # toujours le même résultat
+
+
+.. slide::
+📖 10. Opérations de base
+------------------------
+
+PyTorch supporte de nombreuses opérations sur les tenseurs :
+
+.. code-block:: python
+
+   a = torch.tensor([1, 2, 3])
+   b = torch.tensor([4, 5, 6])
+
+   # Addition
+   print(a + b)
+
+   # Multiplication élément par élément
+   print(a * b)
+
+   # Produit matriciel
+   mat1 = torch.rand(2, 3)
+   mat2 = torch.rand(3, 4)
+   print(torch.mm(mat1, mat2))
+
+.. slide::
+📖 11. Tenseurs sur GPU
+------------------------
+
+Pour profiter de l’accélération GPU, il suffit de déplacer un tenseur sur le device CUDA. Pour cela, on a 3 options :
+
+11.1. Placer un tenseur directement sur le GPU lors de sa création
+~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   if torch.cuda.is_available():
+       device = torch.device("cuda")
+       tenseur_gpu = torch.zeros(2, 3, device=device)
+       print("Tenseur sur GPU :", tenseur_gpu)
+   else:
+       print("Pas de GPU disponible, utilisation du CPU.")
+
+.. slide::
+11.2. Déplacer un tenseur existant sur le GPU avec ``.to(device)``
+~~~~~~~~~~~~~~~~~~~~
+.. code-block:: python
+
+   if torch.cuda.is_available():
+       device = torch.device("cuda")
+       x_gpu = x.to(device)
+       print("Tenseur sur GPU :", x_gpu)
+   else:
+       print("Pas de GPU disponible, utilisation du CPU.")
+
+.. slide::
+11.3. Forcer la création de tous les tenseurs sur le GPU
+~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   if torch.cuda.is_available():
+       device = torch.device("cuda")
+       torch.set_default_device(device)
+       x_defaut_gpu = torch.zeros(2, 3)  # sera créé sur le GPU par défaut
+       print("Tenseur par défaut sur GPU :", x_defaut_gpu)
+       torch.set_default_device("cpu")  # revenir au CPU par défaut pour la suite
+   else:
+       print("Pas de GPU disponible, utilisation du CPU.")
+
+.. slide::
+📖 12. Manipulation avancée des tenseurs
+--------------------
+
+Une fois créés, les tenseurs peuvent être transformés et réarrangés. PyTorch fournit de nombreuses fonctions pour modifier leur forme, leurs dimensions ou leur ordre. ``unsqueeze`` et ``squeeze`` sont présentés au chapitre 2 (section 6.8), là où ils servent pour la première fois, et ``permute`` au chapitre 4 (section 1.3).
+
+12.1. Changer la forme avec ``view`` et ``reshape``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela exige des pas mémoire compatibles : le plus souvent, un tenseur contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
+Certaines opérations, comme la transposition (``t()``), rendent le tenseur non contigu, et dans ce cas ``view`` peut échouer.
+- ``reshape`` : similaire à ``view``, mais plus flexible car il tente d’utiliser la mémoire existante, mais crée une copie si nécessaire. ``reshape`` fonctionne aussi sur un tenseur non contigu (mais le nombre d'éléments doit rester le même).
+
+.. code-block:: python
+
+   x = torch.arange(12)   # tenseur 1D [0, 1, ..., 11]
+   print("x :", x)
+
+   # Transformer en matrice 3x4
+   x_view = x.view(3, 4)
+   print("view en 3x4 :\n", x_view)
+
+   # Transformer en matrice 2x6
+   x_reshape = x.reshape(2, 6)
+   print("reshape en 2x6 :\n", x_reshape)
+
+.. slide::
+Autre exemple pour illustrer la différence entre ``view`` et ``reshape`` :
+
+.. code-block:: python
+
+   # Création d'un tenseur 2x3
+   x = torch.arange(6).view(2, 3)
+   print("x :\n", x)
+   print("Contigu :", x.is_contiguous())
+
+   # Transposition → rend le tenseur non contigu
+   y = x.t()
+   print("\ny (transposé) :\n", y)
+   print("Contigu :", y.is_contiguous())
+
+   # view échoue sur un tenseur non contigu
+   try:
+       z = y.view(6)
+   except Exception as e:
+       print("\nErreur avec view :", e)
+
+   # reshape fonctionne toujours
+   z2 = y.reshape(6)
+   print("\nreshape fonctionne :", z2)
+
+.. slide::
+12.2. Concaténer ou empiler des tenseurs
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``torch.cat`` : concatène le long d’une dimension existante.  
+- ``torch.stack`` : empile en ajoutant une nouvelle dimension.  
+
+.. code-block:: python
+
+   a = torch.tensor([1, 2, 3])
+   b = torch.tensor([4, 5, 6])
+
+   cat = torch.cat((a, b), dim=0)
+   print("torch.cat :", cat)
+
+   stack = torch.stack((a, b), dim=0)
+   print("torch.stack :", stack)
+   print("Forme de stack :", stack.shape)

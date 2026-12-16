@@ -239,7 +239,7 @@ Comme au chapitre 5, chaque batch contient maintenant un tenseur d'images et un 
        print(f"  Train Loss: {train_loss:.4f}")
        print(f"  Val Loss: {val_loss:.4f}")
        
-       # Sauvegarder le meilleur modèle (state_dict, chapitre 5 section 5)
+       # Sauvegarder le meilleur modèle (state_dict, chapitre 3, section 3.3)
        if val_loss < best_val_loss:
            best_val_loss = val_loss
            torch.save(simple_model.state_dict(), 'simple_bbox_regressor.pth')
@@ -420,7 +420,7 @@ Calcul de l'**IoU moyen** (Intersection over Union) sur le test set.
        print("="*60 + "\n")
 
 
-   # Charger le meilleur modèle sauvegardé en 6.3, comme au chapitre 5 (section 6.2)
+   # Charger le meilleur modèle sauvegardé en 6.3, comme au chapitre 5 (section 5.2)
    simple_model.load_state_dict(torch.load('simple_bbox_regressor.pth'))
 
    # Évaluer sur le test set

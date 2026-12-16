@@ -16,48 +16,7 @@ Chapitre 2 — Perceptron multi-couches (partie 2)
     - Construire un réseau de neurones avec ``torch.nn``. 
     - Faire un entraînement simple d’un MLP pour un problème de régression.   
     - Suivre l’évolution de la loss et interpréter les résultats.  
-    - Utiliser ``torch-summary`` pour inspecter l’architecture du réseau.  
-
-
-.. slide::
-
-📖 6. Broadcasting
-----------------------------
-
-6.1. Qu'est-ce que le broadcasting ?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Le broadcasting est un mécanisme qui permet à PyTorch de faire des opérations entre tenseurs de dimensions différentes sans avoir à écrire de boucles. C'est comme cela qu'est fait l'opération de centrage des données (soustraction de la moyenne) dans la standardisation des données.
-
-💡 Idée principale :
-
-- Si les dimensions des tenseurs sont compatibles, PyTorch réplique automatiquement le tenseur de plus petite dimension pour correspondre à la taille du tenseur le plus grand.
-- Cela permet de vectoriser les calculs et de rendre le code plus simple et rapide.
-
-.. slide::
-6.2. Exemple de broadcasting pour centrer des données
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   import torch
-
-   # Matrice 3x2
-   X = torch.tensor([[1., 2.],
-                     [3., 4.],
-                     [5., 6.]])
-
-   # Moyenne de chaque colonne
-   mean = X.mean(dim=0)  # dimension (2,)
-
-   # On soustrait la moyenne à chaque ligne
-   X_centered = X - mean  # broadcasting
-
-   print("X centré :", X_centered)
-
-💡 Conclusion : Même si ``mean`` est un vecteur (dimension 2), PyTorch l’applique à toutes les lignes de ``X``. Le tenseur ``mean`` est automatiquement “étendu” pour correspondre à ``X``.  
-
-✅ Résultat : On peut centrer toutes les lignes d’un coup, sans boucle.
-
+    - Séparer entraînement, validation et test, et arrêter l'entraînement au bon moment (early stopping).  
 
 
 .. slide::
@@ -144,10 +103,32 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
   - Dans cet exemple, la loss du modèle avec standardisation vaut encore 30.8 après 500 epochs, puis 0.005 après 2000 epochs, et elle se stabilise à 0 avant 3000 epochs. Sans standardisation, elle reste bloquée autour de 667. Vous pouvez réduire le nombre d'epochs et vérifier que 3000 epochs suffisent.
 
 .. note::
-    **Remarque** : les poids du modèle sont initialisés au hasard. La graine fixée dans le code de la section 5.6 (``torch.manual_seed(0)``) permet de retrouver ces valeurs à chaque exécution. Si vous la retirez, le graphique de la loss changera à chaque fois.
+    **Remarque** : les poids du modèle sont initialisés au hasard. La graine fixée dans le code de la section 6.6 (``torch.manual_seed(0)``) permet de retrouver ces valeurs à chaque exécution. Si vous la retirez, le graphique de la loss changera à chaque fois.
 
 .. slide::
-7.3. Early Stopping
+7.3. Généraliser : entraînement, validation et test
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Le but d'un modèle n'est pas de retenir par cœur les exemples qu'il a vus, mais de **généraliser** : bien prédire sur des données nouvelles. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
+
+Pour vérifier qu'un modèle généralise, on découpe les données en trois ensembles indépendants :
+
+1. **Train** (70-80 %) : pour entraîner le modèle (calcul du gradient et mise à jour des poids).
+2. **Validation** (10-15 %) : pour évaluer le modèle à la fin de chaque epoch, sans mettre à jour les poids. Elle sert à détecter le surapprentissage (*overfitting*, voir l'exercice 3 plus bas), à choisir les hyperparamètres (nombre de couches, learning rate…), à décider quand arrêter l'entraînement et à garder le meilleur modèle.
+3. **Test** (10-15 %) : pour mesurer une seule fois, à la fin, les performances finales sur des données jamais vues.
+
+.. slide::
+
+.. warning::
+
+   ⚠️ **Ne jamais utiliser le test pendant l'entraînement**, ni pour choisir entre plusieurs modèles (ce choix se fait sur la validation) : sinon, ses résultats sont trop optimistes (fuite de données, *data leakage*).
+
+   ⚠️ **Standardisation** : la moyenne et l'écart-type se calculent **sur le train uniquement**, puis on applique ces mêmes valeurs à la validation et au test.
+
+Le chapitre 3 (section 3.1) montre comment faire ce découpage avec PyTorch.
+
+.. slide::
+7.4. Early Stopping
 ~~~~~~~~~~~~~~~~~~~~
 
 Pour ne pas entraîner le modèle plus longtemps que nécessaire, on peut surveiller la loss et arrêter l’entraînement lorsque la perte ne diminue plus. Cela s’appelle l’early stopping. Ici, on surveille la loss d'entraînement : cela détecte la fin de la convergence, pas le surapprentissage (pour cela, il faut surveiller la loss d'un jeu de validation, voir la remarque plus bas). On peut automatiser le processus avec quelques lignes de Python. Tout d'abord, il faut remettre le nombre d'epoch à 5000. Ensuite il faut créer les variables suivantes et les ajouter avant la classe qui construit le modèle :
@@ -225,7 +206,7 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
 - Cette méthode simple permet de déterminer un nombre d’epochs approprié automatiquement.  
 - Dans cet exemple, le modèle avec standardisation s'arrête vers l'epoch 3 100 à 3 300 avec une loss $$\approx 0$$ (le chiffre exact varie d'une machine à l'autre : la loss est alors si proche de 0 que de minuscules erreurs d'arrondi décident de l'arrêt), alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
 - Le choix de la patience est donc important : si elle est trop petite, on risque d'arrêter un modèle qui aurait encore pu progresser.
-- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (chapitre 3, section 3.2).
+- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (section 7.3 ; mise en œuvre au chapitre 3, section 3.2).
 
 **Programme complet de la section 7** (suivi de la loss et early stopping) :
 
@@ -252,7 +233,7 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
         losses_no_std = []
         losses_std = []
 
-        # Paramètres pour l'early stopping (section 7.3)
+        # Paramètres pour l'early stopping (section 7.4)
         patience = 50
         best_loss_no_std = float('inf')
         best_loss_std = float('inf')
@@ -322,123 +303,6 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
         plt.title("Évolution de la loss pendant l'entraînement")
         plt.legend()
         plt.show()
-
-.. slide::
-📖 8. Observer le modèle avec ``torch-summary`` et la performance des gradients avec autograd profiler
--------------------
-
-Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
-
-- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche.
-- ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
-
-8.1. Utiliser ``torchsummary``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``torchsummary`` permet de visualiser la structure du modèle et le nombre de paramètres par couche avant l'entraînement. Pour l'utiliser, il faut d'abord l'installer :
-
-.. code-block:: bash
-
-    uv add torch-summary
-
-Ensuite, juste après la définition de votre modèle, vous pouvez faire un résumé du modèle :
-
-.. code-block:: python
-
-    from torchsummary import summary
-
-    # Un nouveau modèle de même architecture que model_std, sur CPU
-    model_std_cpu = MLP().to("cpu")
-
-    # Résumé du modèle
-    # (1,) : dimensions d'un échantillon (hors batch), ici une seule valeur
-    summary(model_std_cpu, (1,), device="cpu")
-
-.. slide::
-Explications :
-
-- ``(1,)`` : dimensions d’un échantillon (hors batch), donné en deuxième argument.  
-  Dans notre exemple, chaque échantillon est une seule valeur, donc ``(1,)``.  
-- ``device`` : est égal à ``"cpu"`` pour éviter tout conflit CUDA si le modèle ou PyTorch envoie certains tenseurs sur GPU.  
-
-- Résultat : pour chaque couche, on voit :
-
-  - le type de couche (Linear, ReLU…)
-  - la taille des tenseurs intermédiaires
-  - le nombre de paramètres
-  - et, en bas du tableau, le nombre total de paramètres et de paramètres entraînables
-
-
-
-.. slide::
-8.2. Rôle du profiler
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``torch.autograd.profiler.profile`` pour profiler le calcul des gradients ce qui permet de :
-
-- Mesurer le temps et la mémoire consommés par chaque opération.
-- Identifier les goulots d'étranglement dans le réseau.
-- Optimiser et débugger les modèles complexes.
-
-
-.. slide::
-8.3. Exemple d'utilisation du profiler pour l'exemple de régression
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
-
-.. code-block:: python
-
-    ...
-
-    # torch.autograd.profiler est utilisé dans ce chapitre pour la simplicité
-    # Pour des usages avancés (timeline, TensorBoard), on peut utiliser torch.profiler
-    import torch.autograd.profiler as profiler
-
-    # Faire un profiling sur une seule passe avant la boucle d'entraînement
-    # use_device : mesure aussi le GPU s'il est disponible
-    use_device = "cuda" if torch.cuda.is_available() else None
-    with profiler.profile(use_device=use_device, profile_memory=True) as prof_dummy:
-        # Forward + backward sur le modèle standardisé
-        pred_std = model_std(X_stdized)
-        loss_std = ((pred_std - y)**2).mean()
-        optimizer_std.zero_grad()
-        loss_std.backward()
-
-    # Afficher le profil CPU (temps d'exécution)
-    print("Profil CPU (une seule passe, avant l'entraînement) :")
-    print(prof_dummy.key_averages().table(sort_by="cpu_time_total"))
-
-    # Afficher le profil GPU (mémoire consommée)
-    print(prof_dummy.key_averages().table(
-        sort_by="self_cuda_memory_usage", row_limit=10))
-
-    ...
-
-.. slide::
-**Conclusion** : 
-
-    - On peut profiler à la fois le **temps CPU** et la **mémoire GPU**.
-    - On utilise :
-        - ``cpu_time_total`` pour identifier les opérations coûteuses en calcul,
-        - ``self_cuda_memory_usage`` pour repérer celles qui consomment le plus de mémoire GPU.
-    - Le profiler ralentit fortement l'exécution : il ne doit pas être utilisé pendant tout l’entraînement, mais seulement ponctuellement pour analyser ou optimiser.
-
-    - Chaque opération exécutée sur le CPU par PyTorch y est listée avec :
-        - ``Self CPU %`` : temps passé directement dans l’opération.
-        - ``CPU total %`` : temps total incluant les sous-opérations.
-        - ``# of Calls`` : nombre d’appels à l’opération.
-
-    - Chaque opération exécutée sur le GPU par PyTorch y est listée avec :
-        - ``Self CUDA Memory Usage`` : mémoire GPU utilisée directement par l’opération.
-        - ``CUDA Memory Usage`` : mémoire totale incluant les sous-opérations.
-        - ``# of Calls`` : nombre d’appels à l’opération.
-
-    - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
-    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
-    - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
-    - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
-
-    - Pour un petit MLP, le plus coûteux est le calcul des couches linéaires et du backward. Sur des modèles plus grands ou avec GPU, ces informations sont cruciales pour comprendre et améliorer les performances.
 
 .. slide::
 ⚖️ Exercice 2 : Comparaison de l'entraînement d'un MLP sur données brutes et standardisées
@@ -606,6 +470,90 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
             :alt: Comparaison MLP petit vs grand
             :align: center
 
+
+.. slide::
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+📖 8. Mesurer la performance des gradients avec le profiler d'autograd
+-------------------
+
+Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
+
+- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche (présenté au chapitre 5, section 3.4, là où il sert le plus).
+- ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
+
+.. slide::
+8.1. Rôle du profiler
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``torch.autograd.profiler.profile`` pour profiler le calcul des gradients ce qui permet de :
+
+- Mesurer le temps et la mémoire consommés par chaque opération.
+- Identifier les goulots d'étranglement dans le réseau.
+- Optimiser et débugger les modèles complexes.
+
+
+.. slide::
+8.2. Exemple d'utilisation du profiler pour l'exemple de régression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
+
+.. code-block:: python
+
+    ...
+
+    # torch.autograd.profiler est utilisé dans ce chapitre pour la simplicité
+    # Pour des usages avancés (timeline, TensorBoard), on peut utiliser torch.profiler
+    import torch.autograd.profiler as profiler
+
+    # Faire un profiling sur une seule passe avant la boucle d'entraînement
+    # use_device : mesure aussi le GPU s'il est disponible
+    use_device = "cuda" if torch.cuda.is_available() else None
+    with profiler.profile(use_device=use_device, profile_memory=True) as prof_dummy:
+        # Forward + backward sur le modèle standardisé
+        pred_std = model_std(X_stdized)
+        loss_std = ((pred_std - y)**2).mean()
+        optimizer_std.zero_grad()
+        loss_std.backward()
+
+    # Afficher le profil CPU (temps d'exécution)
+    print("Profil CPU (une seule passe, avant l'entraînement) :")
+    print(prof_dummy.key_averages().table(sort_by="cpu_time_total"))
+
+    # Afficher le profil GPU (mémoire consommée)
+    print(prof_dummy.key_averages().table(
+        sort_by="self_cuda_memory_usage", row_limit=10))
+
+    ...
+
+.. slide::
+**Conclusion** : 
+
+    - On peut profiler à la fois le **temps CPU** et la **mémoire GPU**.
+    - On utilise :
+        - ``cpu_time_total`` pour identifier les opérations coûteuses en calcul,
+        - ``self_cuda_memory_usage`` pour repérer celles qui consomment le plus de mémoire GPU.
+    - Le profiler ralentit fortement l'exécution : il ne doit pas être utilisé pendant tout l’entraînement, mais seulement ponctuellement pour analyser ou optimiser.
+
+    - Chaque opération exécutée sur le CPU par PyTorch y est listée avec :
+        - ``Self CPU %`` : temps passé directement dans l’opération.
+        - ``CPU total %`` : temps total incluant les sous-opérations.
+        - ``# of Calls`` : nombre d’appels à l’opération.
+
+    - Chaque opération exécutée sur le GPU par PyTorch y est listée avec :
+        - ``Self CUDA Memory Usage`` : mémoire GPU utilisée directement par l’opération.
+        - ``CUDA Memory Usage`` : mémoire totale incluant les sous-opérations.
+        - ``# of Calls`` : nombre d’appels à l’opération.
+
+    - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
+    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
+    - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
+    - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
+
+    - Pour un petit MLP, le plus coûteux est le calcul des couches linéaires et du backward. Sur des modèles plus grands ou avec GPU, ces informations sont cruciales pour comprendre et améliorer les performances.
 
 .. slide::
 🏋️ Exercices Supplémentaires

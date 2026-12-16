@@ -16,6 +16,7 @@ Chapitre 3 — Boucle d'apprentissage complète et classification
    - Organiser vos données avec ``Dataset`` et ``DataLoader``.
    - Séparer les données en ensembles d'entraînement, de validation et de test.
    - Écrire une boucle d'apprentissage complète avec PyTorch.
+   - Sauvegarder et recharger les poids d'un modèle.
    - Définir un problème de classification et adapter la sortie du modèle.
    - Évaluer les performances d'un modèle de classification.
 
@@ -28,7 +29,7 @@ Au chapitre 2, vous avez entraîné un MLP sur 6 points. Avec si peu de données
 
 L'idée est de découper les données en petits paquets, les **mini-batchs**, et de mettre à jour les paramètres du modèle après chaque paquet.
 
-🧠 **Rappel** (chapitre 2, section 3.1) : une **itération** est une mise à jour des paramètres, et une **epoch** est un passage complet sur toutes les données.
+🧠 **Rappel** (chapitre 2, section 3.1) : une **epoch** est un passage complet sur toutes les données. Dans ce chapitre, on appelle **itération** une mise à jour des paramètres : avec des mini-batchs, il y a plusieurs itérations par epoch.
 
 .. slide::
 
@@ -179,7 +180,7 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
 
 ``transform`` est une fonction appliquée à la donnée dans ``__getitem__``, donc **à chaque chargement**. Elle a deux rôles :
 
-1. **Le prétraitement**, pour toutes les données : par exemple standardiser les valeurs (chapitre 2, section 4).
+1. **Le prétraitement**, pour toutes les données : par exemple standardiser les valeurs (chapitre 2, section 5).
 2. **L'augmentation de données**, uniquement pour l'entraînement : modifier chaque donnée au hasard, pour que le modèle voie des versions un peu différentes à chaque epoch. Le modèle apprend ainsi à ne pas dépendre de petites variations, et il généralise mieux.
 
 📌 Voici seulement un premier aperçu, avec un exemple très simple. Les transformations seront étudiées en détail au chapitre 4 (section 5), où vous les appliquerez à des images.
@@ -240,23 +241,11 @@ Le ``DataLoader`` prend un ``Dataset`` et fournit les batchs : il découpe et m�
 3.1. Séparer les données en train, validation et test
 ~~~~~~~~~~~~~~~~~~~
 
-Le but d'un modèle n'est pas de retenir par cœur les exemples qu'il a vus, mais de **généraliser** : bien prédire sur des données nouvelles. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
-
-Pour vérifier qu'un modèle généralise, on découpe les données en trois ensembles indépendants :
-
-1. **Train** (70-80 %) : pour entraîner le modèle (calcul du gradient et mise à jour des poids).
-2. **Validation** (10-15 %) : pour évaluer le modèle à la fin de chaque epoch, sans mettre à jour les poids. Elle sert à détecter le surapprentissage (*overfitting*, voir l'exercice 3 du chapitre 2), à choisir les hyperparamètres (nombre de couches, learning rate…), à décider quand arrêter l'entraînement et à garder le meilleur modèle.
-3. **Test** (10-15 %) : pour mesurer une seule fois, à la fin, les performances finales sur des données jamais vues.
-
-.. slide::
+Le chapitre 2 (section 7.3) explique pourquoi on découpe les données en trois ensembles indépendants : **train** pour entraîner, **validation** pour évaluer à chaque epoch et choisir le modèle, **test** pour mesurer une seule fois les performances finales.
 
 .. warning::
 
-   ⚠️ **Ne jamais utiliser le test pendant l'entraînement**, ni pour choisir entre plusieurs modèles (ce choix se fait sur la validation) : sinon, ses résultats sont trop optimistes (fuite de données, *data leakage*).
-
    ⚠️ **Pas d'augmentation pour la validation et le test** : on veut évaluer le modèle sur les vraies données, pas sur des versions modifiées artificiellement.
-
-   ⚠️ **Standardisation** : la moyenne et l'écart-type se calculent **sur le train uniquement**, puis on applique ces mêmes valeurs à la validation et au test.
 
 ``random_split`` découpe un dataset au hasard, selon des proportions :
 
@@ -289,7 +278,7 @@ Pour vérifier qu'un modèle généralise, on découpe les données en trois ens
 Certaines couches ne se comportent pas de la même façon pendant l'entraînement et pendant l'évaluation. C'est le cas du *dropout* : pendant l'entraînement, il « éteint » au hasard une partie des neurones pour limiter le surapprentissage ; pendant l'évaluation, il ne fait rien. On indique donc au modèle dans quel mode il est :
 
 - ``model.train()`` avant la phase d'entraînement ;
-- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 12.3) : comme les poids ne sont pas mis à jour, il est inutile de calculer les gradients, et on économise du temps et de la mémoire.
+- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 8.2) : comme les poids ne sont pas mis à jour, il est inutile de calculer les gradients, et on économise du temps et de la mémoire.
 
 .. slide::
 
@@ -386,11 +375,51 @@ Vient ensuite la boucle d'entraînement. À chaque epoch, on enchaîne une phase
    test_loss /= len(test_loader)
    print(f"Test Loss: {test_loss:.4f}")  # environ 0.01 = 0.1², le carré du bruit
 
-💡 Quel modèle garder à la fin ? Celui de l'epoch qui a la plus petite loss de **validation** : vous verrez au chapitre 5 (section 5) comment sauvegarder ses poids. On peut aussi arrêter l'entraînement dès que la loss de validation ne baisse plus : c'est l'early stopping, vu au chapitre 2 (section 7.3).
+💡 Quel modèle garder à la fin ? Celui de l'epoch qui a la plus petite loss de **validation** : la section 3.3 montre comment sauvegarder ses poids. On peut aussi arrêter l'entraînement dès que la loss de validation ne baisse plus : c'est l'early stopping, vu au chapitre 2 (section 7.4).
 
 .. slide::
 
-3.3. La validation croisée
+3.3. Sauvegarder et charger les poids d'un modèle
+~~~~~~~~~~~~~~~~~~~
+
+Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour pouvoir le réutiliser plus tard sans tout ré-entraîner. Pour garder le meilleur modèle, on sauvegarde ses poids à chaque fois que la loss de validation atteint un nouveau minimum.
+
+.. code-block:: python
+
+   # Sauvegarder les poids après l'entraînement
+   torch.save(model.state_dict(), 'poids.pth')
+
+   # Plus tard : recréer le modèle, puis charger les poids
+   model = nn.Sequential(nn.Linear(1, 16), nn.ReLU(), nn.Linear(16, 1))  # même architecture qu'en 3.2
+   model.load_state_dict(torch.load('poids.pth'))
+   model.eval()    # mode évaluation
+
+``model.state_dict()`` contient tous les poids du modèle. Pour les recharger, il faut recréer un modèle avec exactement les mêmes couches.
+
+.. slide::
+3.4. Reprendre un entraînement
+~~~~~~~~~~~~~~~~~~~
+
+Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'epoch, dans un dictionnaire :
+
+.. code-block:: python
+
+   # Sauvegarder (par exemple à la fin de chaque epoch)
+   torch.save({
+       'epoch': epoch,
+       'model_state_dict': model.state_dict(),
+       'optimizer_state_dict': optimizer.state_dict(),
+   }, 'checkpoint.pth')
+
+   # Reprendre l'entraînement
+   checkpoint = torch.load('checkpoint.pth')
+   model.load_state_dict(checkpoint['model_state_dict'])
+   optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
+   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'epoch suivante
+
+.. slide::
+
+3.5. La validation croisée
 ~~~~~~~~~~~~~~~~~~~
 
 Le découpage unique en train, validation et test de la section 3.1 s'appelle la validation **Hold-Out**. En Machine Learning, avec de petits modèles et peu de données, on utilise aussi la **validation croisée** (*cross-validation*) : on entraîne et on évalue le modèle plusieurs fois, sur des découpages différents.
@@ -787,6 +816,20 @@ Solutions courantes :
 
 .. slide::
 
+🏋️ Travaux Pratiques 3
+--------------------
+
+.. toctree::
+
+    TP_chap3
+
+.. slide::
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+
 📖 7. Classification avancée
 ----------------------
 
@@ -816,12 +859,3 @@ En classification **hiérarchique**, les classes sont organisées en arbre : une
 - **Une sortie multi-niveau** : une seule couche de sortie de taille $$K_1 + K_2 + ... + K_n$$, où $$K_i$$ est le nombre de classes du niveau $$i$$. On applique un softmax séparément sur la partie de chaque niveau, puis on choisit la classe la plus probable à chaque niveau.
 - **Plusieurs sorties**, une par niveau : c'est le même calcul que la sortie multi-niveau, écrit autrement.
 - **Un modèle par niveau** : un modèle « animal / non-animal », puis, pour les animaux, un modèle « mammifère / non-mammifère », et ainsi de suite. Cette approche impose la hiérarchie (on ne cherche la race que pour un chien), mais elle demande plusieurs modèles.
-
-.. slide::
-
-🏋️ Travaux Pratiques 3
---------------------
-
-.. toctree::
-
-    TP_chap3
