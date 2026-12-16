@@ -52,7 +52,7 @@ Les réseaux de neurones convolutifs (CNN, de Convolutional Neural Networks en a
 
 1. **Trop de paramètres → partage de poids** : le même petit filtre est appliqué sur toute l'image. Il n'a que quelques poids, quelle que soit la taille de l'image (calcul en section 2.1).
 2. **Perte de structure spatiale → traitement local** : le filtre travaille sur des pixels voisins, sans aplatir l'image. Les relations entre pixels voisins sont préservées.
-3. **Pas de généralisation spatiale → équivariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout, et la carte d'activation se décale avec lui (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
+3. **Pas de généralisation spatiale → équivariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout, et la carte de caractéristiques (section 2.1) se décale avec lui (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
 
 .. slide::
 
@@ -896,6 +896,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
        # Sauvegarder le meilleur modèle
        if val_loss < best_val_loss:
            best_val_loss = val_loss
+           # sauvegarde des poids : chapitre 3, section 3.3
            torch.save({
                'epoch': epoch,
                'model_state_dict': model.state_dict(),

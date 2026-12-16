@@ -386,6 +386,11 @@ Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour
 
 .. code-block:: python
 
+   # Dans la boucle de la section 3.2, après la validation : garder le meilleur modèle
+   # if val_loss < best_val_loss:
+   #     best_val_loss = val_loss
+   #     torch.save(model.state_dict(), 'meilleur_modele.pth')
+
    # Sauvegarder les poids après l'entraînement
    torch.save(model.state_dict(), 'poids.pth')
 
@@ -461,7 +466,7 @@ Une première idée serait de numéroter les classes (A : 0, B : 1, C : 2) et de
 5.2. Le One-Hot Encoding
 ~~~~~~~~~~~~~~~~~~~
 
-Le **One-Hot Encoding** représente chaque classe par un vecteur qui a une case par classe : 1 dans la case de la classe, 0 partout ailleurs. Par exemple, avec les classes « Chien », « Oiseau » et « Chat », un chien devient [1, 0, 0], un oiseau [0, 1, 0] et un chat [0, 0, 1] (Figure 2).
+Pour calculer la loss, on compare la prédiction à un vecteur **One-Hot** ; mais les étiquettes que l'on donne à PyTorch restent des numéros de classe (section 6.1), la conversion est faite pour nous. Le **One-Hot Encoding** représente chaque classe par un vecteur qui a une case par classe : 1 dans la case de la classe, 0 partout ailleurs. Par exemple, avec les classes « Chien », « Oiseau » et « Chat », un chien devient [1, 0, 0], un oiseau [0, 1, 0] et un chat [0, 0, 1] (Figure 2).
 
 .. figure:: images/one_hot.png
    :align: center

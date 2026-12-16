@@ -253,6 +253,7 @@ En Deep Learning, on utilise presque toujours **RGB** : c'est le format des fich
    from PIL import Image
    import numpy as np
 
+   # ballon.jpg : lien de téléchargement au début du chapitre, à placer à côté du notebook
    img_pil = Image.open('ballon.jpg')   # charger l'image
    print(img_pil.size)                  # (644, 482)  ⚠️ (largeur, hauteur) avec PIL !
    # RGB -> 3 canaux ('L' = niveaux de gris, 'RGBA' = avec transparence)
@@ -326,7 +327,7 @@ Lorsque le tableau n'a que 2 dimensions $$(H, W)$$, ``plt.imshow`` utilise par d
 2.3. Passer en PyTorch (et revenir)
 ~~~~~~~~~~~~~~~~~~~
 
-Pour donner une image à un réseau de neurones, il faut la convertir en **tenseur PyTorch au format** $$(C, H, W)$$. Il existe plusieurs méthodes :
+Pour donner une image à un réseau de neurones, il faut la convertir en **tenseur PyTorch au format** $$(C, H, W)$$, avec ``permute(2, 0, 1)`` ou ``ToTensor``. Il existe plusieurs méthodes :
 
 .. code-block:: python
 
@@ -431,7 +432,7 @@ Dans une image, l'origine est le pixel **en haut à gauche**. L'axe des $$x$$ (c
 3.2. Rappels sur le slicing
 ~~~~~~~~~~~~~~~~~~~
 
-Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``. Mais c'est long à écrire et surtout **très lent**. On utilise plutôt le **slicing**, qui permet d'extraire une sous-partie d'un tableau NumPy ou d'un tenseur PyTorch avec la syntaxe ``debut:fin:pas`` :
+Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``. Mais c'est long à écrire et surtout **très lent**. On utilise plutôt le **slicing**, qui permet d'extraire une sous-partie d'un tableau NumPy ou d'un tenseur PyTorch avec la syntaxe ``debut:fin:pas`` (en PyTorch, le pas doit être positif) :
 
 - ``debut`` : indice de début (**inclus**), 0 par défaut,
 - ``fin`` : indice de fin (**exclu**), la fin du tableau par défaut,
@@ -513,7 +514,7 @@ Pour visualiser le résultat, on affiche les 6 images dans une même figure avec
 
 .. warning::
 
-   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``. Un pas négatif (``[::-1]``) est interdit sur un tenseur PyTorch : pour retourner une image, utilisez ``img_t.flip(dims=[2])``.
+   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``. Un pas négatif (``[::-1]``) est interdit sur un tenseur PyTorch : pour retourner une image, utilisez ``img_t.flip(dims=[2])`` (la dimension 2 est la largeur $$W$$ dans $$(C, H, W)$$).
 
 .. warning::
 

@@ -278,7 +278,7 @@ Une sortie brute comme -1.5 devient 0.18 après sigmoïde, et 0.5 devient 0.62 :
 .. slide::
 2.6. Choisir la fonction d'activation adaptée
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-On peut choisir la fonction d’activation en fonction de plusieurs critères: le problème à résoudre ou la convergence de l'entraînement.
+La fonction d'activation de la couche de sortie dépend du problème : sigmoïde pour une sortie binaire, softmax pour plusieurs classes, aucune activation (sortie linéaire) pour une régression. Dans les couches cachées, on choisit surtout pour la convergence de l'entraînement (ReLU le plus souvent).
 
 **Choix selon le contexte** : 
 
@@ -428,7 +428,7 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
 5.5. Normalisation vs. Standardisation
 ~~~~~~~~~~~~~~~~~~
 
-En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
+Les deux méthodes restent sensibles aux valeurs aberrantes. En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
 
 La standardisation est souvent préférée à la normalisation car elle ne force pas les valeurs dans une plage fixe et permet une **convergence plus rapide** du modèle. Attention : les deux méthodes sont **sensibles aux valeurs aberrantes**, qui déplacent la moyenne et l'écart-type comme le minimum et le maximum.
 
@@ -777,10 +777,10 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
 Les sorties attendues sont $$y_{true} = [1, 121]$$.
 
 - **Sans standardisation** :  
-  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle n'a pas appris la relation : il prédit 61 pour tout $$x \geq 10$$, et sa loss d'entraînement reste bloquée vers 667. Ce n'est pas un problème d'extrapolation, mais un **échec de l'entraînement**.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
+  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle n'a pas appris la relation : il prédit 61 pour tout $$x \geq 10$$, et sa loss d'entraînement reste bloquée vers 667 (la courbe de loss est tracée au chapitre 2, partie 2, section 7.1). Ce n'est pas un problème d'extrapolation, mais un **échec de l'entraînement**.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
 
 - **Avec standardisation** :  
-  Prédictions finales $$\approx [0.99999, 120.99]$$ → Le modèle prédit presque parfaitement la relation linéaire. La standardisation permet de centrer et réduire les données, équilibrant les gradients et accélérant la convergence.
+  Prédictions finales $$\approx [1.0, 120.98]$$ → Le modèle prédit presque parfaitement la relation linéaire. La standardisation permet de centrer et réduire les données, équilibrant les gradients et accélérant la convergence.
 
 💡 **Conclusion** :
 
@@ -861,7 +861,12 @@ On vous donne les données suivantes :
         2. Utilisez ``nn.MSELoss()`` comme fonction de perte pour les deux modèles.  
         3. Pour le MLP, créez une classe héritant de ``nn.Module`` et définissez ``forward``.  
         4. Utilisez ``optimizer.zero_grad()``, ``loss.backward()``, ``optimizer.step()`` à chaque itération.  
-        5. On voit que le MLP parvient à mieux s'adapter aux données, car il peut capturer des relations non linéaires plus complexes.
+
+**Réponse à la question 5** (à ouvrir après avoir répondu) :
+
+.. spoiler::
+    .. discoverList::
+        Le MLP s'adapte mieux aux données, car il peut capturer des relations non linéaires plus complexes.
 
 **Résultat attendu :** Vous devez obtenir un graphique similaire à celui ci-dessous où :  
 
@@ -869,9 +874,13 @@ On vous donne les données suivantes :
 - la courbe rouge correspond au polynôme cubique  
 - la courbe verte correspond au MLP  
 
-.. image:: images/chap2_exo_1_resultat.png
-    :alt: Résultat Exercice 1
-    :align: center
+Figure attendue (à ouvrir après avoir lancé votre code) :
+
+.. spoiler::
+    .. discoverList::
+        .. image:: images/chap2_exo_1_resultat.png
+            :alt: Résultat Exercice 1
+            :align: center
 
 
 

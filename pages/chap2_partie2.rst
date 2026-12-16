@@ -109,7 +109,7 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
 7.3. Généraliser : entraînement, validation et test
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Le but d'un modèle n'est pas de retenir par cœur les exemples qu'il a vus, mais de **généraliser** : bien prédire sur des données nouvelles. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
+Pour vérifier qu'un modèle **généralise**, c'est-à-dire qu'il prédit bien sur des données nouvelles, on découpe les données en trois ensembles : **train** pour entraîner, **validation** pour évaluer à chaque epoch et décider (quand arrêter, quel modèle garder), **test** pour mesurer une seule fois les performances finales. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
 
 Pour vérifier qu'un modèle généralise, on découpe les données en trois ensembles indépendants :
 
@@ -150,6 +150,8 @@ Pour ne pas entraîner le modèle plus longtemps que nécessaire, on peut survei
     ...
 
 .. slide::
+⚠️ Les fragments de cette section (avec ``...``) complètent le code de la section 6.6 : exécutés seuls, ils donnent des chiffres sans signification. Le programme complet est donné à la fin de la section.
+
 Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir arrêter l'un et continuer à entraîner l'autre. Pour cela, on compte, pour chaque modèle, le nombre d'epochs sans amélioration de la loss. Quand ce compteur atteint ``patience``, le modèle n'est plus entraîné. La boucle se termine quand les deux modèles sont arrêtés. Modifiez la boucle d'entraînement comme suit :
 
 .. code-block:: python
@@ -315,7 +317,7 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
 
 Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
 
-- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche (présenté au chapitre 5, section 3.4, là où il sert le plus).
+- ``torchsummary`` : ``summary(model_std, (1,), device="cpu")`` affiche, pour chaque couche, la forme de sortie et le nombre de paramètres (présenté en détail au chapitre 5, section 3.4, là où il sert le plus).
 - ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
 
 .. slide::
@@ -332,7 +334,7 @@ Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``t
 8.2. Exemple d'utilisation du profiler pour l'exemple de régression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
+Pour tester le profiler, il suffit d'ajouter le code suivant juste après la création des modèles de la section 6.6 :
 
 .. code-block:: python
 
@@ -382,7 +384,7 @@ Pour tester le profiler, il suffit d'ajouter le code suivant juste après le cod
         - ``# of Calls`` : nombre d’appels à l’opération.
 
     - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
-    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
+    - Les **activations** (ici ``ReLU``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
     - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
     - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
 
@@ -442,7 +444,7 @@ Comprendre l’importance de la standardisation des données pour l’entraînem
 **Astuce :**
 .. spoiler::
     .. discoverList::
-        1. N’oubliez pas d'initialiser les poids du modèle avec ``torch.randn()`` pour un démarrage aléatoire et de  mettre ``optimizer.zero_grad()`` avant ``loss.backward()``.  
+        1. Les poids d'un ``nn.Linear`` sont initialisés au hasard automatiquement : fixez la graine (``torch.manual_seed``) pour retrouver les mêmes résultats, et mettez ``optimizer.zero_grad()`` avant ``loss.backward()``.  
         2. Pour standardiser, utilisez ``(X - X_mean)/X_std``.  
         3. Pour visualiser la loss : stockez ``loss.item()`` à chaque epoch et utilisez ``matplotlib.pyplot.plot()``.  
         4. Pour visualiser les prédictions, utilisez un scatter plot avec les données réelles et les prédictions des deux modèles.
@@ -450,7 +452,7 @@ Comprendre l’importance de la standardisation des données pour l’entraînem
         6. Pour que l’early stopping fonctionne correctement avec ce type de données, il est conseillé de :
 
             - Mettre le paramètre ``patience`` à 20.  
-            - Comparer la perte actuelle avec la meilleure perte précédente en utilisant un seuil de tolérance. Par exemple, arrondir la perte à 5 pour considérer une amélioration significative (``if loss.item() < best_loss - 5``)
+            - Comparer la perte actuelle avec la meilleure perte précédente en utilisant un seuil de tolérance. Par exemple, ne compter une amélioration que si la perte baisse d'au moins 5 (``if loss.item() < best_loss - 5``)
 
 **Résultat attendu :**  
 Le graphique montre les prédictions du MLP sur les données brutes (rouge) et standardisées (bleu) par rapport aux données réelles (noir). Vous devez obtenir un résultat similaire à celui-ci avant de réduire le nombre d'epochs :

@@ -96,7 +96,7 @@ Un tenseur peut avoir n’importe quelle dimension. L'attribut ``.shape`` (sans 
    t3 = torch.zeros(2, 3, 3)
    print("Tenseur 3D shape =", t3.shape)
 
-   # Tenseur 4D (par exemple, un mini-batch de 10 images RGB de 32x32)
+   # Tenseur 4D (par exemple, un paquet de 10 images RGB de 32x32 : un « mini-batch », voir chapitre 3)
    t4 = torch.zeros(10, 3, 32, 32)
    print("Tenseur 4D shape =", t4.shape)
 
@@ -363,7 +363,11 @@ Considérons la fonction suivante : $$f(a) = a^2 + a$$, avec $$a = 1.0$$.
     .. discoverList::
         La dérivée de $$f(a)$$ par rapport à $$a$$ est égale à $$2a + 1$$
 
-**Résultat attendu :** Le gradient est égal à 3 dans les deux cas.
+**Résultat attendu** (à ouvrir après avoir fait le calcul) :
+
+.. spoiler::
+    .. discoverList::
+        Le gradient est égal à 3 dans les deux cas.
 
 .. slide::
 
@@ -576,12 +580,12 @@ Pour profiter de l’accélération GPU, il suffit de déplacer un tenseur sur l
 📖 12. Manipulation avancée des tenseurs
 --------------------
 
-Une fois créés, les tenseurs peuvent être transformés et réarrangés. PyTorch fournit de nombreuses fonctions pour modifier leur forme, leurs dimensions ou leur ordre. ``unsqueeze`` et ``squeeze`` sont présentés au chapitre 2 (section 6.8), là où ils servent pour la première fois, et ``permute`` au chapitre 4 (section 1.3).
+Une fois créés, les tenseurs peuvent être transformés et réarrangés. PyTorch fournit de nombreuses fonctions pour modifier leur forme, leurs dimensions ou leur ordre. ``unsqueeze`` et ``squeeze`` sont présentés au chapitre 2 (section 6.8 ; par exemple ``v.unsqueeze(0)`` fait passer ``v`` de la forme ``(3,)`` à ``(1, 3)``), là où ils servent pour la première fois, et ``permute`` au chapitre 4 (section 1.3).
 
 12.1. Changer la forme avec ``view`` et ``reshape``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela exige des pas mémoire compatibles : le plus souvent, un tenseur contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
+- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela exige que les données soient rangées en mémoire dans l'ordre attendu : le plus souvent, un tenseur contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
 Certaines opérations, comme la transposition (``t()``), rendent le tenseur non contigu, et dans ce cas ``view`` peut échouer.
 - ``reshape`` : similaire à ``view``, mais plus flexible car il tente d’utiliser la mémoire existante, mais crée une copie si nécessaire. ``reshape`` fonctionne aussi sur un tenseur non contigu (mais le nombre d'éléments doit rester le même).
 
