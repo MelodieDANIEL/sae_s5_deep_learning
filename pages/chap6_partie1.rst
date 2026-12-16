@@ -54,7 +54,7 @@ La **détection d'objets** va plus loin : le modèle doit répondre à *"Qu'est-
 
 1. **La classe** de l'objet (ex : "personne", "voiture", "chien")
 2. **La boîte englobante** (bounding box en anglais) : 4 coordonnées définissant un rectangle autour de l'objet
-3. **Un score de confiance** : probabilité que la détection soit correcte (0 à 1)
+3. **Un score de confiance** : un score entre 0 et 1, d'autant plus haut que le modèle est sûr de sa détection
 
 **Exemple de sortie** :
 
@@ -119,7 +119,7 @@ Une **boîte englobante** est un rectangle défini par 4 valeurs. Il existe plus
 
    ⚠️ **Format utilisé dans la suite du TP**
    
-   Dans la suite de ce chapitre, nous utiliserons le **Format 3 (YOLO)** avec des coordonnées normalisées. C'est le format standard pour la détection d'objets, compatible avec YOLO et la plupart des frameworks modernes.
+   Dans la suite de ce chapitre, nous utiliserons le **Format 3 (YOLO)** avec des coordonnées normalisées. C'est le format de YOLO, celui que nous utiliserons.
 
 .. slide::
 
@@ -333,10 +333,12 @@ Pour économiser l'espace disque et accélérer le traitement, on peut redimensi
    
    Si votre vidéo n'est **pas carrée** (ex : $$1920×1080$$) et que vous redimensionnez en **carré** (ex : $$224×224$$), l'image sera **déformée** (écrasée ou étirée).
    
-   **Deux solutions** :
+   **Deux approches sont montrées ci-dessous** :
    
    1. **Crop au centre** (RECOMMANDÉ) : découper un carré au centre avant de redimensionner
-   2. **Padding** : ajouter des bordures noires pour garder le ratio
+   2. **Redimensionnement direct** : plus simple, mais l'image est déformée si elle n'est pas carrée
+   
+   Une troisième solution, non montrée ici, est le **padding** : ajouter des bordures noires pour obtenir un carré sans déformer l'image.
 
 .. slide::
 
@@ -569,6 +571,8 @@ Après avoir choisi le template, une interface apparaît où vous pouvez défini
 
 **Méthode simple : ajouter des labels via l'interface**
 
+⚠️ Le modèle « Object Detection with Bounding Boxes » contient déjà deux labels d'exemple, ``Airplane`` et ``Car``. **Supprimez-les d'abord** : sinon, ils prennent les identifiants 0 et 1 à l'export, et toutes vos classes sont décalées.
+
 1. Dans le champ "Add Label Name", entrez le nom de votre première classe (ex : "bouteille")
 2. Cliquez sur "Add" ou appuyez sur Entrée
 3. Répétez pour chaque classe d'objet à détecter
@@ -678,7 +682,7 @@ Le format **"YOLO with Images"** est un export complet proposé par Label Studio
 
 **Format d'annotation YOLO** : un fichier texte par image, avec une ligne par objet.
 
-**Exemple de fichier** ``labels/frame_00001.txt`` (deux objets) :
+**Exemple de fichier** ``labels/a1b2c3d4-frame_00001.txt`` (deux objets ; à l'import, Label Studio ajoute un préfixe de 8 caractères au nom de chaque fichier) :
 
 .. code-block:: text
 
@@ -698,12 +702,12 @@ Le format **"YOLO with Images"** est un export complet proposé par Label Studio
 
    dataset_yolo/
    ├── images/              # Toutes vos images annotées
-   │   ├── frame_00001.jpg
-   │   ├── frame_00002.jpg
+   │   ├── a1b2c3d4-frame_00001.jpg
+   │   ├── e5f6a7b8-frame_00002.jpg
    │   └── ...
    ├── labels/              # Fichiers .txt (même nom que l'image)
-   │   ├── frame_00001.txt
-   │   ├── frame_00002.txt
+   │   ├── a1b2c3d4-frame_00001.txt
+   │   ├── e5f6a7b8-frame_00002.txt
    │   └── ...
    ├── classes.txt          # Liste des classes : une par ligne
    └── notes.json           # Métadonnées (optionnel)
@@ -712,11 +716,11 @@ Le format **"YOLO with Images"** est un export complet proposé par Label Studio
 
 .. code-block:: text
 
-   cube
    bouteille
+   cube
    gobelet
 
-💡 **L'ordre des classes dans** ``classes.txt`` **définit les IDs** : cube=0, bouteille=1, gobelet=2.
+💡 **L'ordre des classes dans** ``classes.txt`` **définit les IDs** : bouteille=0, cube=1, gobelet=2. Label Studio trie les classes par ordre alphabétique (majuscules d'abord), quel que soit l'ordre dans lequel vous les avez créées.
 
 .. slide::
 

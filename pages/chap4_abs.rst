@@ -88,4 +88,4 @@ Résumé des concepts clés du chapitre 4
 
 - ``torch.stack(liste_d_images)`` → $$(N, C, H, W)$$
 - ⚠️ Toutes les images doivent avoir la même taille et le même nombre de canaux (``.convert('RGB')``)
-- Les opérations s'appliquent à tout le batch d'un coup : ``batch.mean(dim=(0, 2, 3))``, ``batch.flip(dims=[3])``, ``F.interpolate(batch, size=(64, 64))``
+- Les opérations s'appliquent à tout le batch d'un coup : ``batch.mean(dim=(0, 2, 3))``, ``batch.flip(dims=[3])``, ``F.interpolate(batch, size=(64, 64), mode='bilinear')`` (avec ``import torch.nn.functional as F`` ; sans ``mode``, c'est le plus proche voisin)

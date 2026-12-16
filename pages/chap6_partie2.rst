@@ -104,7 +104,7 @@ Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : 
 
    📊 **Taille du modèle**
 
-   Ce modèle a environ **3.3 millions** de paramètres (principalement dans la première couche FC ``128*14*14 → 128``). C'est bien plus petit que Faster R-CNN (``>40M``) ou YOLO qui sont plus génériques.
+   Ce modèle a environ **3.3 millions** de paramètres (principalement dans la première couche FC ``128*14*14 → 128``). C'est bien plus petit que Faster R-CNN (``>40M``), mais plus gros que YOLO11n (2,6 millions), qui est pourtant bien plus performant : le nombre de paramètres ne fait pas tout.
 
 .. slide::
 
@@ -129,7 +129,9 @@ Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : 
        batch_targets = []
        
        for target in targets:
-           # Directement la première (et unique) boîte
+           # Directement la première (et unique) boîte : ce modèle suppose
+           # au moins une boîte par image (image sans objet : voir l'astuce 2
+           # du TP B, qui utilise la cible [0, 0, 0, 0, 0])
            box = target['boxes'][0]  # [x1, y1, x2, y2]
            
            x1, y1, x2, y2 = box
@@ -640,7 +642,7 @@ Pour détecter des objets de tailles très différentes, YOLO11 utilise **3 gril
    
    - Documentation officielle : https://docs.ultralytics.com/
    - GitHub : https://github.com/ultralytics/ultralytics
-   - Papier YOLOv11 (2024) : https://arxiv.org/abs/2410.17725
+   - Article de synthèse sur YOLO11 (Khanam & Hussain, 2024) : https://arxiv.org/abs/2410.17725
    - Papier YOLOv1 original (2015) : https://arxiv.org/abs/1506.02640
 
 .. slide::
@@ -683,7 +685,7 @@ Installation simple via ``uv add`` :
 .. code-block:: python
 
    # Installer Ultralytics (inclut YOLOv11)
-   !uv add ultralytics
+   !uv add "ultralytics==8.4.239"   # version épinglée : le cours a été testé avec elle
    
    # Imports
    from ultralytics import YOLO
@@ -716,14 +718,14 @@ Installation simple via ``uv add`` :
 **Pour ce cours, nous utilisons COCO128**, une version réduite avec seulement 128 images, car :
 
 - ✅ Téléchargement rapide (6.8 Mo au lieu de ~20 Go)
-- ✅ Entraînement rapide (2-3 min au lieu de 6-10h)
+- ✅ Entraînement rapide (quelques minutes au lieu de plusieurs heures, voir les durées en section 7.5)
 - ✅ Parfait pour apprendre et tester
 
 .. note::
 
    📊 **Classes COCO (extrait)**
    
-   0: person, 1: bicycle, 2: car, 3: motorcycle, ... 5: bus, ... 7: truck, ... 15: bird, 16: cat, 17: dog, ... 39: bottle, ... 41: cup, ... 56: chair, ...
+   0: person, 1: bicycle, 2: car, 3: motorcycle, ... 5: bus, ... 7: truck, ... 14: bird, 15: cat, 16: dog, ... 39: bottle, ... 41: cup, ... 56: chair, ...
 
 
 .. slide::
@@ -773,7 +775,7 @@ Téléchargez le dataset COCO128 via Ultralytics :
    
    - **128 images** : le nombre d'images dans le dataset
    - **80 classes** : les types d'objets que le modèle peut détecter (person, car, dog, etc.)
-   - **20-30 classes présentes** : seulement ces classes apparaissent dans les 128 images
+   - **71 classes présentes** : seules 71 des 80 classes apparaissent dans les 128 images
    - Dataset téléchargé dans : ``./datasets/coco128/``
 
 .. slide::
@@ -788,10 +790,11 @@ Téléchargez le dataset COCO128 via Ultralytics :
        epochs=3,                   # 3 epochs pour le cours (rapide)
        imgsz=640,                  # Taille des images
        batch=16,                   # Batch size (ajuster selon votre GPU)
-       device=0,                   # GPU 0 (ou 'cpu' sans GPU)
-       project='runs/detect',      # Dossier de sortie
-       name='yolo11_coco128'       # Nom de l'expérience
+       name='yolo11_coco128'       # Nom de l'expérience : sortie dans runs/detect/yolo11_coco128
    )
+   # YOLO choisit seul le GPU s'il existe. Si le dossier existe déjà (2e lancement),
+   # YOLO crée yolo11_coco1282, etc. : le chemin exact est affiché ici.
+   print("Meilleur modèle :", model.trainer.best)
    
    print(f"✅ Entraînement terminé !")
    print(f"📁 Résultats : runs/detect/yolo11_coco128/")
@@ -804,6 +807,7 @@ Téléchargez le dataset COCO128 via Ultralytics :
    
    - **COCO128** (128 images, 3 epochs) : ~5-10 minutes sur GPU
    - **COCO complet** (118k images, 50 epochs) : ~5-10 heures sur GPU
+   - Sur CPU, comptez plusieurs fois plus longtemps.
    
    Pour ce cours, COCO128 suffit amplement pour comprendre le fonctionnement !
 
@@ -852,8 +856,6 @@ Si vous voulez entraîner sur le dataset complet après avoir testé avec COCO12
    #     epochs=50,                # 50 epochs minimum
    #     imgsz=640,
    #     batch=16,
-   #     device=0,
-   #     project='runs/detect',
    #     name='yolo11_coco_full'
    # )
 
@@ -1091,9 +1093,9 @@ Maintenant que le dataset est organisé et le fichier YAML créé, lançons l'en
        batch=2,                   # ADAPTEZ : selon les epochs et la taille du dataset
        name='yolo11_my_object',   # ADAPTEZ : nom du dossier de sauvegarde du modèle
        patience=10,               # Early stopping
-       device=0,                  # GPU (ou 'cpu' si pas de GPU)
-       project='runs/detect'      # ADAPTEZ : dossier parent du dossier de sauvegarde
    )
+   # Sortie dans runs/detect/yolo11_my_object ; le chemin exact du meilleur modèle :
+   print("Meilleur modèle :", model.trainer.best)
    
    print("✅ Entraînement terminé !")
 
