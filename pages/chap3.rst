@@ -671,26 +671,64 @@ Les principales métriques se calculent à partir de ces 4 cas (Figure 5) :
 
 **Calculer l'exactitude pendant la validation**
 
-La classe prédite est celle qui a le plus grand score. On l'obtient avec ``torch.max`` sur la dimension des classes, puis on compte les bonnes prédictions. Dans la boucle de la section 3.2, la phase de validation devient :
+La classe prédite est celle qui a le plus grand score. On l'obtient avec ``torch.max`` sur la dimension des classes, puis on compte les bonnes prédictions. Voici une boucle complète de classification à 3 classes. Par rapport à la régression de la section 3.2, seuls changent la sortie du modèle (un score par classe), la fonction de perte, la forme des cibles (des numéros de classe, sans ``unsqueeze``) et le calcul de l'exactitude :
 
 .. code-block:: python
 
-   model.eval()
-   val_loss = 0.0
-   correct = 0  # nombre de bonnes prédictions
-   total = 0    # nombre de données vues
-   with torch.no_grad():
-       for x_batch, y_batch in val_loader:
-           outputs = model(x_batch)  # [batch, num_classes]
+   import torch
+   import torch.nn as nn
+   import torch.optim as optim
+   from torch.utils.data import TensorDataset, DataLoader, random_split
+
+   torch.manual_seed(0)
+
+   # Données : 3 classes, 600 points en 2D répartis en trois nuages
+   centres = torch.tensor([[0., 0.], [3., 0.], [0., 3.]])
+   y = torch.randint(0, 3, (600,))      # numéros de classe (int64), forme [600] : pas de unsqueeze
+   X = centres[y] + 0.8 * torch.randn(600, 2)
+   dataset = TensorDataset(X, y)
+   train_dataset, val_dataset = random_split(
+       dataset, [0.8, 0.2], generator=torch.Generator().manual_seed(42))
+   train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+   val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
+
+   # Modèle : une sortie (un score) par classe
+   model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 3))
+   criterion = nn.CrossEntropyLoss()
+   optimizer = optim.Adam(model.parameters(), lr=0.01)
+
+   num_epochs = 10
+   for epoch in range(num_epochs):
+       # PHASE D'ENTRAÎNEMENT
+       model.train()
+       for x_batch, y_batch in train_loader:
+           outputs = model(x_batch)             # [batch, 3]
            loss = criterion(outputs, y_batch)
-           val_loss += loss.item()
-           # torch.max renvoie le score maximal et sa position sur la dimension 1
-           # (les classes) : la position est la classe prédite (score inutile : _)
-           _, predicted = torch.max(outputs, 1)
-           total += y_batch.size(0)  # taille du batch
-           correct += (predicted == y_batch).sum().item()
-   val_loss /= len(val_loader)
-   val_acc = 100 * correct / total  # exactitude en %
+           optimizer.zero_grad()
+           loss.backward()
+           optimizer.step()
+
+       # PHASE DE VALIDATION : loss et exactitude
+       model.eval()
+       val_loss = 0.0
+       correct = 0  # nombre de bonnes prédictions
+       total = 0    # nombre de données vues
+       with torch.no_grad():
+           for x_batch, y_batch in val_loader:
+               outputs = model(x_batch)
+               loss = criterion(outputs, y_batch)
+               val_loss += loss.item()
+               # torch.max renvoie le score maximal et sa position sur la dimension 1
+               # (les classes) : la position est la classe prédite (score inutile : _)
+               _, predicted = torch.max(outputs, 1)
+               total += y_batch.size(0)  # taille du batch
+               correct += (predicted == y_batch).sum().item()
+       val_loss /= len(val_loader)
+       val_acc = 100 * correct / total  # exactitude en %
+       print(f"Epoch {epoch+1}/{num_epochs} - Val Loss: {val_loss:.4f}"
+             f" - Val Acc: {val_acc:.1f} %")
+
+L'exactitude de validation passe d'environ 78 % à la première epoch à environ 98 % à la dixième.
 
 .. slide::
 
