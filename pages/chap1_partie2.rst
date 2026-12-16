@@ -205,7 +205,7 @@ En répétant plusieurs mises à jour, $$a$$ converge vers 2, et la perte devien
 📖 18. Descente de gradient avec PyTorch
 ----------------------------------------
 
-PyTorch fournit le module ``torch.optim`` qui implémente plusieurs algorithmes d’optimisation. Dans PyTorch, l’algorithme de descente de gradient est appelé SGD (Stochastic Gradient Descent) et peut être importé via ``torch.optim.SGD`` :
+PyTorch fournit le module ``torch.optim`` qui implémente plusieurs algorithmes d’optimisation. Dans PyTorch, l’algorithme de descente de gradient est appelé SGD (Stochastic Gradient Descent) et peut être importé via ``torch.optim.SGD``. Il est « stochastique » quand on l'applique à des paquets d'exemples tirés au hasard (chapitre 3) ; ici, on l'applique à tout le jeu de données :
 
 .. code-block:: python
    import torch.optim as optim
@@ -287,7 +287,7 @@ La mise à jour des paramètres est alors :
 💡 Interprétation :
 
 - $$m_t$$ capture la direction moyenne des gradients (ce qui évite les oscillations),  
-- $$v_t$$ ajuste le pas selon la variance des gradients (pour qu'il ne soit pas plus grand si le gradient est bruité),  
+- $$v_t$$ ajuste le pas selon la moyenne mobile des carrés des gradients, une variance non centrée (pour qu'il ne soit pas plus grand si le gradient est bruité),  
 - $$\epsilon$$ empêche la division par zéro et
 - la correction de biais $$\hat{m}_t, \hat{v}_t$$ est importante surtout au début pour ne pas sous-estimer les moments.
 
@@ -353,8 +353,13 @@ On vous donne les données suivantes :
 
     # Données bruitées suivantes
     import numpy as np
+    import torch
     x = np.random.rand(1000)
     y_true = x * 1.54 + 12.5 + np.random.rand(1000)*0.2
+
+    # Conversion en tenseurs PyTorch (float32)
+    x = torch.from_numpy(x).float()
+    y_true = torch.from_numpy(y_true).float()
     
 
 **Objectif :** Trouver une droite de la forme :
@@ -368,7 +373,7 @@ où : $$a$$ et $$b$$ sont des paramètres appris automatiquement en minimisant l
 **Consigne :** Écrire un programme qui ajuste les paramètres $$a$$ et $$b$$ de la droite aux données fournies en utilisant  PyTorch.
 
 .. step::
-    1) Dans un premier temps, vous pouvez faire une boucle de 10000 itérations et coder vous-même la fonction de perte.
+    1) Dans un premier temps, vous pouvez faire une boucle de 10000 itérations avec Adam (learning rate de 1e-2) et coder vous-même la fonction de perte.
 
 .. step::
     2) Affichez les paramètres appris $$a$$ et $$b$$.
@@ -407,9 +412,9 @@ Puis, vous pouvez l'importer dans votre code avec :
     .. discoverList::
         1. Créer les paramètres : $$a$$ et $$b$$ sous forme de tenseurs dérivables.
         2. Initialiser les paramètres : $$a$$ et $$b$$ à zéro.
-        3. Créer un optimiseur Adam (``torch.optim.Adam``) avec un taux d'apprentissage (learning rate) de 1e-3.
-        4. Utiliser une fonction de perte en codant l'équation de la MSE (``torch.mean((y_true - y_pred) ** 2))`` ou ``loss = torch.sum((y_pred - y_true) ** 2) / y_true.shape[0]``).
-        5. Implémenter une boucle d'entraînement (par exemple 100000 itérations) avec l'optimiseur ADAM.
+        3. Créer un optimiseur Adam (``torch.optim.Adam``) avec un taux d'apprentissage (learning rate) de 1e-2.
+        4. Utiliser une fonction de perte en codant l'équation de la MSE (``torch.mean((y_true - y_pred) ** 2)`` ou ``loss = torch.sum((y_pred - y_true) ** 2) / y_true.shape[0]``).
+        5. Implémenter une boucle d'entraînement (10 000 itérations) avec l'optimiseur Adam.
         6. À chaque itération :
             - calculer les prédictions,
             - calculer la perte,
@@ -467,7 +472,7 @@ L'objectif est le même que celui de l'exercice précédent (faire de la régres
 .. spoiler::
     .. discoverList::
         - La valeur absolue dans PyTorch s'obtient avec la fonction ``nn.L1Loss()``.
-        - Adam gère mieux ce type de fonction de perte non dérivable partout.
+        - Avec la MAE, le gradient est petit et de norme constante : SGD avance lentement, alors qu'Adam normalise la taille du pas.
 
 
 **Résultat attendu :**

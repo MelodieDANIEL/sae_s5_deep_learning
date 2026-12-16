@@ -39,7 +39,7 @@ B) Le module ``autograd`` permet de calculer automatiquement les gradients néce
 D'autres bibliothèques Python similaires existent, comme :
 
 - TensorFlow : développé par Google, très utilisé pour des déploiements à grande échelle.
-- Keras : interface haut niveau de TensorFlow, plus simple mais moins flexible.
+- Keras : interface haut niveau multi-backend (TensorFlow, JAX, PyTorch), plus simple mais moins flexible.
 - JAX : plus récent, optimisé pour la recherche et les calculs scientifiques à haute performance.
 
 .. slide::
@@ -198,7 +198,7 @@ Exemple comparatif :
 📖 4. Connaître la forme d'un tenseur
 ------------------------
 
-Un tenseur peut avoir n’importe quelle dimension. La méthode ``.shape`` permet de connaître sa taille.
+Un tenseur peut avoir n’importe quelle dimension. L'attribut ``.shape`` (sans parenthèses) donne sa taille.
 
 .. code-block:: python
 
@@ -232,7 +232,7 @@ Un tenseur peut avoir n’importe quelle dimension. La méthode ``.shape`` perme
 .. code-block:: python
 
    x = torch.tensor([1.2, 3.4, 5.6])
-   print(x.dtype)     # float32 par défaut
+   print(x.dtype)     # float32 par défaut pour des nombres décimaux (int64 pour des entiers)
 
    y = torch.tensor([1, 2, 3], dtype=torch.int32)
    print(y, y.dtype)
@@ -323,9 +323,9 @@ Une fois créés, les tenseurs peuvent être transformés et réarrangés. PyTor
 8.1. Changer la forme avec ``view`` et ``reshape``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela implique que le tenseur soit contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
-Certaines opérations, comme la transposition (``t()``), rendent le tenseur non contigu, et dans ce cas ``view`` échoue.
-- ``reshape`` : similaire à ``view``, mais plus flexible car il tente d’utiliser la mémoire existante, mais crée une copie si nécessaire. ``reshape`` fonctionne dans tous les cas de figures.
+- ``view`` : retourne un nouveau tenseur qui partage la même mémoire que l’original. Cela exige des pas mémoire compatibles : le plus souvent, un tenseur contigu. Un tenseur est dit contigu lorsque ses données sont stockées de manière consécutive en mémoire, c’est-à-dire que PyTorch peut lire tous les éléments dans l’ordre sans sauts.  
+Certaines opérations, comme la transposition (``t()``), rendent le tenseur non contigu, et dans ce cas ``view`` peut échouer.
+- ``reshape`` : similaire à ``view``, mais plus flexible car il tente d’utiliser la mémoire existante, mais crée une copie si nécessaire. ``reshape`` fonctionne aussi sur un tenseur non contigu (mais le nombre d'éléments doit rester le même).
 
 .. code-block:: python
 
@@ -487,7 +487,7 @@ Quand on visualise le graphe interne avec un outil comme ``torchviz`` :
 
 - Le **bloc vert clair avec ()** correspond au tenseur final (ici ``z``).
 - Les **blocs intermédiaires** (``PowBackward0``, ``AddBackward0``, etc.) représentent
-  les opérations qui seront différentiées telles que ``PowBackward0`` est l'opération inverse associée à ``x**2``, ``MulBackward0`` celle associée à ``3*x``, 
+  les opérations qui seront différentiées telles que ``PowBackward0`` calcule la dérivée de ``x**2`` pendant la passe arrière, ``MulBackward0`` celle de ``3*x``, 
   ``AddBackward0`` combine les deux résultats et représente ``y`` et enfin ``SumBackward0`` correspond au ``y.sum()`` qui est égal à ``z``.
 - Le **bloc ``AccumulateGrad``** correspond à l’endroit où le gradient est stocké
   dans la variable d’entrée (ici ``x.grad``).
@@ -550,7 +550,7 @@ Le principe de la rétropropagation signifie que PyTorch parcourt le graphe **en
 
 - $$\frac{dz}{dy} = 1$$ car $$z = y.sum()$$ 
 - $$\frac{dy}{dx} =$$ dérivée de $$(x^2 + 3*x) = 2*x + 3$$
-- $$\frac{dz}{dx} = \frac{dz}{dy} * \frac{dy}{dx} = 2*x + 3$$
+- $$\frac{dz}{dx} = \frac{dz}{dy} * \frac{dy}{dx} = 2*x + 3$$ (ici chaque $$y_i$$ ne dépend que de $$x_i$$)
 
 On obtient donc :
 
@@ -582,7 +582,7 @@ Pour obtenir les dérivées de z par rapport à x, on applique la règle de la c
 
 $$\frac{dz}{dx} = [\frac{dz}{dx_1}, \frac{dz}{dx_2}] = \frac{dz}{dy} * \frac{dy}{dx}$$ et $$\frac{dz}{dx} = [\frac{dz}{dy_1}*\frac{dy_1}{dx_1}, \frac{dz}{dy_2}*\frac{dy_2}{dx_2}] = [1 * (2x_1 + 3), 1 * (2x_2 + 3)]$$ 
 
-et donc $$\frac{dz}{dx} = [2x_1 + 3, 2x_2 + 3]$$. 
+et donc $$\frac{dz}{dx} = [2x_1 + 3, 2x_2 + 3]$$. Ce calcul terme à terme vaut parce que $$y_i$$ ne dépend que de $$x_i$$ ; en général, $$\frac{\partial z}{\partial x_j} = \sum_i \frac{\partial z}{\partial y_i} \frac{\partial y_i}{\partial x_j}$$. 
 
 .. slide::
 11.5. Résultat numérique pour notre exemple 
@@ -603,7 +603,7 @@ Ainsi, Autograd reproduit automatiquement ce calcul grâce au graphe computation
 .. slide::
 📖 12. Manipuler les tenseurs sans gradients 
 ---------------------
-En PyTorch, il est souvent utile de séparer certaines opérations du calcul des gradients. Voici trois outils pour cela : ``.detach()``, ``.clone()`` et ``torch.no_grad()``.
+En PyTorch, il est souvent utile de séparer certaines opérations du calcul des gradients. Voici deux outils pour cela : ``.detach()`` et ``torch.no_grad()``.
 
 12.1. ``.detach()``
 ~~~~~~~~~~~~~~~~~~
@@ -619,20 +619,7 @@ En PyTorch, il est souvent utile de séparer certaines opérations du calcul des
    print(z)
 
 .. slide::
-12.2. ``.clone()``
-~~~~~~~~~~~~~~~~~
-
-- Crée une copie indépendante d’un tenseur.
-- La copie peut continuer à calculer des gradients si ``requires_grad=True``.
-- Utile pour conserver un état avant modification.
-
-.. code-block:: python
-
-   y_clone = y.clone()
-   print(y_clone)
-
-.. slide::
-12.3. ``torch.no_grad()``
+12.2. ``torch.no_grad()``
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Contexte qui empêche toutes les opérations à l’intérieur de lui de calculer des gradients.
@@ -670,4 +657,22 @@ Considérons la fonction suivante : $$f(a) = a^2 + a$$, avec $$a = 1.0$$.
     .. discoverList::
         La dérivée de $$f(a)$$ par rapport à $$a$$ est égale à $$2a + 1$$
 
-**Résultat attendu :** Le gradient est égal à 3 dans les deux cas.   
+**Résultat attendu :** Le gradient est égal à 3 dans les deux cas.
+
+.. slide::
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+Copier un tenseur : ``.clone()``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Crée une copie indépendante d’un tenseur.
+- La copie reste dans le graphe de calcul : les gradients la traversent. Pour une copie hors du graphe, écrivez ``y.detach().clone()``.
+- Utile pour conserver un état avant modification.
+
+.. code-block:: python
+
+   y_clone = y.clone()
+   print(y_clone)
