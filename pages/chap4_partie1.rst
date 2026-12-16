@@ -161,7 +161,7 @@ Dans la Figure 2, chaque canal est affiché séparément comme une image en nive
 1.3. Une image est un tenseur
 ~~~~~~~~~~~~~~~~~~~
 
-Une image couleur est donc un **tableau à 3 dimensions** : la hauteur $$H$$ (nombre de lignes), la largeur $$W$$ (nombre de colonnes) et le nombre de canaux $$C$$ (1 pour les niveaux de gris, 3 pour RGB, 4 pour RGBA).
+Une image couleur est donc un **tableau à 3 dimensions** : la hauteur $$H$$ (nombre de lignes), la largeur $$W$$ (nombre de colonnes) et le nombre de canaux $$C$$ (3 pour RGB, 4 pour RGBA). Une image en niveaux de gris a un seul canal : NumPy la donne souvent en $$(H, W)$$, et ``ToTensor`` en $$(1, H, W)$$.
 
 .. figure:: images/image_tensor.png
    :align: center
@@ -192,7 +192,7 @@ Les valeurs des pixels peuvent être stockées de deux façons :
 
 .. warning::
 
-   ⚠️ **Attention aux dépassements avec le type uint8 !** Un ``uint8`` ne peut contenir que des valeurs entre 0 et 255. Si un calcul dépasse ces bornes, la valeur « fait le tour » (calcul modulo 256), sans aucun message d'erreur :
+   ⚠️ **Attention aux dépassements avec le type uint8 !** Un ``uint8`` ne peut contenir que des valeurs entre 0 et 255. Entre tableaux ``uint8``, si un calcul dépasse ces bornes, la valeur « fait le tour » (calcul modulo 256), sans aucun message d'erreur (en revanche, avec NumPy 2, écrire un entier hors de [0, 255] dans un ``uint8`` lève une erreur) :
 
    .. code-block:: python
 
@@ -338,7 +338,7 @@ Pour donner une image à un réseau de neurones, il faut la convertir en **tense
 
 1. conversion d'une image PIL (ou d'un tableau NumPy) en tenseur,
 2. passage de $$(H, W, C)$$ à $$(C, H, W)$$,
-3. conversion en ``float32`` et division par 255 : les valeurs passent de [0, 255] à [0, 1].
+3. conversion en ``float32`` et division par 255 : les valeurs passent de [0, 255] à [0, 1] (pour une image PIL ou un tableau ``uint8`` ; un tableau déjà en ``float`` n'est pas divisé).
 
 .. slide::
 
@@ -365,7 +365,8 @@ Pour **afficher** un tenseur PyTorch avec Matplotlib, il faut revenir au format 
 +------------------------------------+-------------+-------------+-------------+
 | ``plt.imread('x.jpg')``            | (H, W, C)   | uint8       | [0, 255]    |
 +------------------------------------+-------------+-------------+-------------+
-| ``plt.imread('x.png')``            | (H, W, C)   | float32     | [0, 1]      |
+| ``plt.imread('x.png')``            | (H, W) ou   | float32     | [0, 1]      |
+|                                    | (H, W, C)   |             |             |
 +------------------------------------+-------------+-------------+-------------+
 | ``read_image('x.jpg')``            | (C, H, W)   | uint8       | [0, 255]    |
 +------------------------------------+-------------+-------------+-------------+
@@ -496,7 +497,7 @@ Pour visualiser le résultat, on affiche les 6 images dans une même figure avec
 
 .. warning::
 
-   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``.
+   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``. Un pas négatif (``[::-1]``) est interdit sur un tenseur PyTorch : pour retourner une image, utilisez ``img_t.flip(dims=[2])``.
 
 .. warning::
 

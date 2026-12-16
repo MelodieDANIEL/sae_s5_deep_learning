@@ -180,7 +180,7 @@ L'**histogramme** d'une image compte combien de pixels ont chaque valeur (de 0 �
 📖 5. Transformations avec torchvision
 ----------------------
 
-La bibliothèque ``torchvision.transforms`` propose de nombreuses transformations prêtes à l'emploi. Elles s'appliquent aussi bien à des images PIL qu'à des tenseurs $$(C, H, W)$$ ou à des batchs $$(N, C, H, W)$$.
+La bibliothèque ``torchvision.transforms`` propose de nombreuses transformations prêtes à l'emploi. La plupart (sauf ``ToTensor`` et ``Normalize``) s'appliquent aussi bien à des images PIL qu'à des tenseurs $$(C, H, W)$$ ou à des batchs $$(N, C, H, W)$$. Sur un batch, une transformation aléatoire fait un seul tirage, le même pour toutes les images.
 
 Une transformation s'utilise en deux temps : on la **crée** (avec ses paramètres), puis on l'**applique** comme une fonction :
 
@@ -252,7 +252,7 @@ Redimensionner les images est presque toujours nécessaire en Deep Learning :
 Quelques points d'attention :
 
 - **Déformation** : passer de 644 × 482 à 64 × 64 ne respecte pas les proportions, l'image est « écrasée » (Figure 11). Pour l'éviter, on peut redimensionner le plus petit côté puis recadrer (``Resize`` puis ``CenterCrop``).
-- **Interpolation** : pour calculer les nouveaux pixels, on utilise les pixels voisins. Par défaut, torchvision utilise une interpolation **bilinéaire** (moyenne pondérée des 4 voisins, voir l'exemple détaillé de la section 6.2). L'interpolation **au plus proche voisin** (*nearest*) copie simplement le pixel le plus proche : c'est plus rapide, mais l'image paraît pixelisée.
+- **Interpolation** : pour calculer les nouveaux pixels, on utilise les pixels voisins. Par défaut, torchvision utilise une interpolation **bilinéaire** (moyenne pondérée des 4 voisins, voir l'exemple détaillé de la section 6.2). En réduction, ``Resize`` lisse d'abord l'image (*antialias*) et moyenne une zone proportionnelle au facteur de réduction ; ``F.interpolate`` n'utilise que les 4 voisins. L'interpolation **au plus proche voisin** (*nearest*) copie simplement le pixel le plus proche : c'est plus rapide, mais l'image paraît pixelisée.
 - **Perte d'information** : réduire une image supprime des détails. Un ballon de 10 pixels de large dans l'image d'origine n'en fera plus que 1 ou 2 après une réduction par 8 !
 
 💡 Pour redimensionner directement un batch de tenseurs, on peut aussi utiliser ``torch.nn.functional.interpolate(batch, size=(64, 64), mode='bilinear')``, qui attend un tenseur ``float`` de forme $$(N, C, H, W)$$.
@@ -475,7 +475,7 @@ L'augmentation de données permet d'obtenir **artificiellement** un jeu d'entra�
 
 .. warning::
 
-   ⚠️ **Une augmentation ne doit pas changer l'étiquette de l'image !** Par exemple, un miroir vertical transforme un « 6 » manuscrit en « 9 », et un miroir horizontal rend un texte illisible. Choisissez les augmentations en fonction de votre problème.
+   ⚠️ **Une augmentation ne doit pas changer l'étiquette de l'image !** Par exemple, une rotation de 180° transforme un « 6 » manuscrit en « 9 », et un miroir horizontal rend un texte illisible. Choisissez les augmentations en fonction de votre problème.
 
    ⚠️ **Pas d'augmentation pour la validation et le test** : on veut évaluer le modèle sur de vraies images (voir chapitre 3).
 

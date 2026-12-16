@@ -66,7 +66,7 @@ Sur combien de données faut-il calculer la loss avant de mettre à jour les par
 1.3. La dimension du batch dans PyTorch
 ~~~~~~~~~~~~~~~~~~~
 
-Dans PyTorch, la **première dimension** d'un tenseur d'entrée est toujours celle du batch. Une couche traite toutes les données du batch en même temps :
+Dans PyTorch, la **première dimension** d'un tenseur d'entrée est, par convention, celle du batch (une couche ``nn.Linear`` accepte aussi une donnée seule, sans dimension de batch, mais la plupart des autres couches l'exigent). Une couche traite toutes les données du batch en même temps :
 
 .. code-block:: python
 
@@ -303,7 +303,7 @@ Nous avons maintenant tous les éléments d'une boucle d'entraînement complète
    :width: 100%
    :alt: Schéma d'une boucle d'entraînement complète.
 
-   **Figure 1** : Schéma d'une boucle d'entraînement complète.
+   **Figure 1** : Schéma d'une boucle d'entraînement complète. Dans le code ci-dessous, ``torch.Dataset`` est ``torch.utils.data.Dataset`` (ici ``TensorDataset``), ``train_size, val_size`` correspondent à ``proportions``, ``train, val`` à ``train_dataset, val_dataset``, ``batch_train, batch_val`` aux batchs ``x_batch, y_batch``, ``max_epochs`` à ``num_epochs``, et l'objet ``loss`` de la figure à ``criterion``.
 
 .. slide::
 
@@ -408,7 +408,7 @@ En Deep Learning, ces méthodes sont rarement utilisées : elles demandent d'ent
 
 Jusqu'à présent, nos modèles prédisaient un nombre : c'est la **régression** (chapitre 1, section 15), où l'on cherche une courbe qui passe au plus près des points. Mais comment reconnaître un chien, un oiseau ou un chat sur une photo ? La réponse n'est plus un nombre, mais une catégorie, que l'on appelle une **classe**. C'est un problème de **classification** : on cherche la ou les frontières qui séparent les classes.
 
-Le modèle ne donne pas directement une classe, mais une **probabilité pour chaque classe**. Par exemple, avec deux classes, il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
+Le modèle ne donne pas directement une classe, mais un **score pour chaque classe**, que l'on transforme en **probabilité** (section 5.3). Par exemple, avec deux classes, il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
 
 On distingue :
 
@@ -606,7 +606,7 @@ En PyTorch, ``nn.CrossEntropyLoss`` applique le softmax aux logits puis calcule 
    # environ 1.1 au départ : -log(1/3) ≈ 1.1 quand les 3 classes sont équiprobables
    print(loss.item())
 
-⚠️ Les labels sont donnés sous forme de **numéros de classe** (entiers), et non de vecteurs One-Hot : ``nn.CrossEntropyLoss`` fait la conversion elle-même.
+⚠️ Les labels sont donnés sous forme de **numéros de classe**, des entiers de type ``int64`` (``torch.long``) : ``nn.CrossEntropyLoss`` fait la conversion en One-Hot elle-même. Avec des entiers ``int32``, elle lève une erreur. (Elle accepte aussi des probabilités en ``float``, mais les numéros de classe sont la forme recommandée.)
 
 .. slide::
 
@@ -721,7 +721,7 @@ Chaque ligne correspond à une classe réelle (vérité terrain) et chaque colon
 
 Un réseau de classification se découpe souvent en deux parties : des couches qui **transforment la donnée** pour en garder les informations utiles, puis des couches finales qui **calculent un score par classe**. À la sortie de la première partie, juste avant les couches finales, chaque donnée est représentée par une liste de valeurs calculées par le réseau, et les classes sont en général bien séparées.
 
-Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent les distances, jusqu'à une certaine limite : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
+Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent surtout les **voisinages** : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. Seules ces proximités locales s'interprètent : les distances entre groupes et la taille des groupes n'ont pas de sens (et une PCA peut superposer en 2D des points éloignés). On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
 
 .. slide::
 
@@ -757,8 +757,10 @@ Solutions courantes :
 
 En classification **multi-label**, une donnée peut appartenir à plusieurs classes à la fois : par exemple, une image peut contenir un chat **et** un chien. Pour $$K$$ classes, deux approches sont possibles :
 
-- **Une sortie binaire par classe** : pour chaque classe, le modèle prédit deux valeurs (appartient / n'appartient pas), soit une sortie de taille $$(K, 2)$$, et on applique le softmax sur chaque paire. C'est simple, mais chaque classe est prédite séparément, sans tenir compte des liens entre les classes.
-- **Une seule sortie de taille** $$K$$, une valeur par classe : on applique une **sigmoïde** (chapitre 2, section 2.1), et non un softmax, à chaque valeur, pour obtenir des probabilités indépendantes. Chaque classe dont la probabilité dépasse un seuil (par exemple 0.5) est prédite. Le modèle peut ainsi apprendre des combinaisons de classes.
+- **Une sortie binaire par classe** : pour chaque classe, le modèle prédit deux valeurs (appartient / n'appartient pas), soit une sortie de taille $$(K, 2)$$, et on applique le softmax sur chaque paire.
+- **Une seule sortie de taille** $$K$$, une valeur par classe : on applique une **sigmoïde** (chapitre 2, section 2.1), et non un softmax, à chaque valeur, pour obtenir une probabilité par classe. Chaque classe dont la probabilité dépasse un seuil (par exemple 0.5) est prédite. La fonction de perte est alors ``nn.BCEWithLogitsLoss``, qui applique elle-même la sigmoïde.
+
+Les deux approches font le même calcul (le softmax de deux scores est la sigmoïde de leur différence) ; la seconde est plus courante car plus simple. Dans les deux cas, les couches cachées sont partagées par toutes les classes, ce qui permet au modèle d'apprendre des liens entre elles.
 
 .. math::
 
@@ -774,8 +776,8 @@ où $$z_i$$ est le score brut (*logit*) de la classe $$i$$.
 En classification **hiérarchique**, les classes sont organisées en arbre : une image est d'abord un « animal », puis un « mammifère », puis un « chien ». Trois approches sont possibles :
 
 - **Une sortie multi-niveau** : une seule couche de sortie de taille $$K_1 + K_2 + ... + K_n$$, où $$K_i$$ est le nombre de classes du niveau $$i$$. On applique un softmax séparément sur la partie de chaque niveau, puis on choisit la classe la plus probable à chaque niveau.
-- **Plusieurs sorties**, une par niveau : c'est plus simple à mettre en œuvre, mais les liens entre les niveaux ne sont pas pris en compte.
-- **Un modèle par niveau** : un modèle « animal / non-animal », puis, pour les animaux, un modèle « mammifère / non-mammifère », et ainsi de suite. Cette approche respecte les liens entre les classes, mais elle est plus complexe à mettre en œuvre.
+- **Plusieurs sorties**, une par niveau : c'est le même calcul que la sortie multi-niveau, écrit autrement.
+- **Un modèle par niveau** : un modèle « animal / non-animal », puis, pour les animaux, un modèle « mammifère / non-mammifère », et ainsi de suite. Cette approche impose la hiérarchie (on ne cherche la race que pour un chien), mais elle demande plusieurs modèles.
 
 .. slide::
 

@@ -65,7 +65,7 @@ avec $$y= \sigma(x_1*w_1 + x_2*w_2 + ...+ x_i*w_i + ... + x_n*w_n + b)$$
 
 Un perceptron possède deux types de **paramètres** : les **poids** et le **biais**.  
 
-Lors de l’entraînement, on souhaite ajuster ces paramètres pour améliorer les prédictions du modèle.  Pour cela, il faut mettre à jour les poids après avoir calculé la loss grâce à la fonction de perte et le gradient grâce à l'optimiseur comme expliqué dans le chapitre précédent.  
+Lors de l’entraînement, on souhaite ajuster ces paramètres pour améliorer les prédictions du modèle.  Pour cela, il faut mettre à jour les poids après avoir calculé la loss grâce à la fonction de perte et le gradient grâce à ``loss.backward()`` (autograd), puis faire la mise à jour avec l'optimiseur, comme expliqué dans le chapitre précédent.  
 
 Pour rappel, on met à jour les paramètres du modèle grâce à l'équation introduite dans le chapitre précédent. 
 
@@ -284,7 +284,7 @@ On peut choisir la fonction d’activation en fonction de plusieurs critères: l
 
   - Pour une sortie binaire, la sigmoïde est adaptée car elle renvoie une valeur entre 0 et 1, interprétable comme une probabilité.  
   - Pour une sortie multi-classes, la fonction Softmax normalise les valeurs pour obtenir une distribution de probabilité.  
-  - Pour des sorties continues ou pour moduler les valeurs internes, ReLU ou Tanh peuvent être utilisées.
+  - Pour des sorties continues (régression), la couche de sortie reste linéaire, sans activation ; ReLU ou Tanh s'utilisent dans les couches cachées.
 
 **Impact sur l’apprentissage** :  
   Certaines fonctions d’activation influencent la vitesse de convergence. Par exemple, la sigmoïde borne les sorties, ce qui peut réduire l’amplitude des gradients et ralentir l’apprentissage pour de grandes valeurs absolues.
@@ -364,7 +364,7 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
 .. slide::
 4.4. Exemple de standardisation avec PyTorch
 ~~~~~~~~~~~~~~~~~~
- Contrairement à la normalisation, la standardisation a une fonction dans PyTorch pré-implémentée nommée ``torch.nn.BatchNorm1d``. Voici comment l'implémenter avec PyTorch :
+ La standardisation des données s'écrit en une ligne : ``(X - X.mean(dim=0)) / X.std(dim=0)``. La couche ``torch.nn.BatchNorm1d`` fait un calcul proche, mais c'est une **couche de réseau** (chapitre 3), pas une fonction de prétraitement : elle se comporte différemment en entraînement et en évaluation. On la montre ici seulement pour comparer :
 
 .. code-block:: python
     import torch
@@ -394,9 +394,9 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
 
 En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
 
-La standardisation est souvent préférée à la normalisation car elle est **plus robuste aux valeurs aberrantes** et permet une **convergence plus rapide** du modèle.
+La standardisation est souvent préférée à la normalisation car elle ne force pas les valeurs dans une plage fixe et permet une **convergence plus rapide** du modèle. Attention : les deux méthodes sont **sensibles aux valeurs aberrantes**, qui déplacent la moyenne et l'écart-type comme le minimum et le maximum.
 
-- **Robustesse aux valeurs aberrantes** : la standardisation centre et réduit les données par rapport à la moyenne et à l’écart-type, plutôt que de les ramener dans une plage fixe comme la normalisation Min-Max. Une valeur très grande ou très petite affecte moins l’échelle globale et n’écrase pas les autres données.
+- **Valeurs aberrantes** : une valeur très grande ou très petite modifie la moyenne et l'écart-type, comme elle modifie le minimum et le maximum de la normalisation Min-Max. Une version **robuste** de la standardisation utilise la médiane et l'écart interquartile à la place.
 
 - **Convergence plus rapide** : la standardisation met toutes les variables sur une échelle comparable. Sans standardisation, une variable avec de grandes valeurs provoque de très grands gradients dans sa direction, tandis qu’une variable plus petite change lentement. Le gradient combiné suit alors une trajectoire en zigzag, avançant lentement vers le minimum. En standardisant, les gradients sont équilibrés et le modèle descend plus directement vers la solution optimale.
 
@@ -555,6 +555,13 @@ Voici le même exemple que précédemment avec une classe :
     - La méthode ``forward`` définit comment les données passent de la couche d'entrée à la sortie, en appliquant les fonctions d’activation entre les couches.  
     - L’avantage de la classe : elle permet de séparer la définition du modèle et l’entraînement, ce qui rend le code plus clair et modulable.  
     - On peut facilement réutiliser ce modèle pour différentes entrées ou problèmes.
+
+🧩 **Ce qui est propre à PyTorch dans cette classe** (la syntaxe des classes Python est celle du cours de Python) :
+
+    - ``class SimpleMLP(nn.Module)`` : notre classe **hérite** de ``nn.Module``, qui sait déjà gérer les paramètres d'un réseau.
+    - ``super().__init__()`` (écrit ici ``super(SimpleMLP, self).__init__()``) doit être appelé en premier : sans lui, PyTorch ne peut pas enregistrer les couches.
+    - ``self.fc1 = nn.Linear(1, 10)`` : chaque couche rangée dans ``self`` devient un attribut du modèle, et ses poids apparaissent dans ``model.parameters()`` (c'est ce que l'optimiseur reçoit).
+    - ``model(x)`` appelle ``forward(x)`` : on n'appelle jamais ``forward`` directement.
 
 
 .. slide::
@@ -734,15 +741,15 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
 Les sorties attendues sont $$y_{true} = [1, 121]$$.
 
 - **Sans standardisation** :  
-  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle prédit correctement pour $$x=0$$ mais extrapole mal pour $$x=60$$.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
+  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle n'a pas appris la relation : il prédit 61 pour tout $$x \geq 10$$, et sa loss d'entraînement reste bloquée vers 667. Ce n'est pas un problème d'extrapolation, mais un **échec de l'entraînement**.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
 
 - **Avec standardisation** :  
   Prédictions finales $$\approx [0.99999, 120.99]$$ → Le modèle prédit presque parfaitement la relation linéaire. La standardisation permet de centrer et réduire les données, équilibrant les gradients et accélérant la convergence.
 
 💡 **Conclusion** :
 
-    - La standardisation rend le modèle plus stable et fiable pour des valeurs en dehors de l’échelle d’entraînement.  
-    - Même pour un réseau simple, ne pas standardiser peut provoquer des extrapolations incorrectes, alors que la standardisation corrige ce problème.
+    - La standardisation rend l'entraînement plus stable : avec des entrées de grande échelle, la descente de gradient peut ne pas converger du tout.  
+    - Même pour un réseau simple, ne pas standardiser peut faire échouer l'entraînement, alors que la standardisation corrige ce problème.
     - De plus, si les données d'entrée sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
 
 .. slide::
@@ -755,6 +762,7 @@ On vous donne les données suivantes :
 
 .. code-block:: python
 
+    import torch
     torch.manual_seed(0)
 
     X = torch.linspace(-3, 3, 100).unsqueeze(1)

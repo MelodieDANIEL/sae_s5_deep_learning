@@ -60,7 +60,7 @@ On va travailler avec les données MNIST :
     3) Compare le nombre de paramètres de chaque modèle avec ``sum(p.numel() for p in model.parameters())`` : ``model.parameters()`` parcourt les poids et les biais de toutes les couches (comme pour l'optimiseur), et ``p.numel()`` (*number of elements*) donne le nombre de valeurs de chacun.
 
 .. step::
-    4) Évalue la précision (accuracy) sur le test set pour les deux modèles
+    4) Évalue l'exactitude (accuracy) sur le test set pour les deux modèles
 
 .. step::
     5) Affiche quelques exemples de prédictions (correctes et incorrectes) pour chaque modèle
@@ -86,7 +86,7 @@ On va travailler avec les données MNIST :
     .. discoverList::
         1. Construisez chaque modèle avec ``nn.Sequential``, comme dans la section 3.3 du cours : ``nn.Flatten()`` aplatit les images ($$1×28×28$$ → 784) sans toucher à la dimension du batch
         2. Pour calculer la taille après convolution et pooling : avec 2 pooling $$2×2$$, une image $$28×28$$ devient $$7×7$$  
-        3. Pour l'accuracy : ``(predicted == labels).sum().item() / len(labels)``
+        3. Pour l'accuracy en % : ``100 * (predicted == labels).sum().item() / len(labels)``
         4. Utiliser ``torch.no_grad()`` lors de l'évaluation pour économiser la mémoire
         5. Pour les questions 8 et 9, relisez les sections 1.2 et 2.1 du cours
 
@@ -316,6 +316,9 @@ Dans cet exercice, vous allez créer un ``Dataset`` PyTorch qui charge, prétrai
 
 Dans cet exercice, vous allez entraîner un CNN avec et sans augmentation de données, puis comparer leurs performances.
 
+.. warning::
+    ⏰ **Durée sans GPU** : une epoch prend de quelques minutes à plus d'une demi-heure selon le processeur, soit d'une à plusieurs heures pour 2 × 10 epochs. Pour avancer pendant la séance, mettez au point votre code sur un sous-ensemble (``torch.utils.data.Subset(train_dataset, range(5000))``) avec 2 ou 3 epochs, puis lancez l'entraînement complet à la maison ou sur un GPU.
+
 **Objectif :**
 
     - Créer une architecture CNN profonde avec blocs convolutifs
@@ -537,7 +540,7 @@ Cet exercice propose de visualiser ce que les filtres convolutifs ont appris apr
 🌶️ Exercice supplémentaire 2 : Transfer Learning avec un modèle pré-entraîné
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans cet exercice, vous allez utiliser un modèle pré-entraîné (ResNet18) et le fine-tuner sur un nouveau dataset.
+Dans cet exercice, vous allez utiliser un modèle pré-entraîné (ResNet18) et l'adapter à un nouveau dataset (extraction de caractéristiques : seule la dernière couche est entraînée ; la question 11 aborde le fine-tuning).
 
 .. warning::
     ⏰ **Attention : Temps d'entraînement très long !**

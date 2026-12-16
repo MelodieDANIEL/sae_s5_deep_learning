@@ -94,21 +94,22 @@ Ensuite, pendant l’entraînement, on ajoute la valeur de la loss dans les list
 
     ...
 
-    # Sans standardisation
-    pred_no_std = model_no_std(X)
-    
-    ...
+    for epoch in range(5000):
+        # Sans standardisation
+        pred_no_std = model_no_std(X)
 
-    optimizer_no_std.step()
-    losses_no_std.append(loss_no_std.item()) # Ligne à ajouter
+        ...
 
-    # Avec standardisation
-    pred_std = model_std(X_stdized)
-    
-    ...
+        optimizer_no_std.step()
+        losses_no_std.append(loss_no_std.item()) # Ligne à ajouter
 
-    optimizer_std.step()
-    losses_std.append(loss_std.item()) # Ligne à ajouter
+        # Avec standardisation
+        pred_std = model_std(X_stdized)
+
+        ...
+
+        optimizer_std.step()
+        losses_std.append(loss_std.item()) # Ligne à ajouter
 
     ...
 
@@ -149,7 +150,7 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
 7.3. Early Stopping
 ~~~~~~~~~~~~~~~~~~~~
 
-Pour éviter de trop entraîner le modèle, on peut surveiller la loss et arrêter l’entraînement lorsque la perte ne diminue plus. Cela s’appelle l’early stopping. On peut automatiser le processus avec PyTorch. Tout d'abord, il faut remettre le nombre d'epoch à 5000. Ensuite il faut créer les variables suivantes et les ajouter avant la classe qui construit le modèle :
+Pour ne pas entraîner le modèle plus longtemps que nécessaire, on peut surveiller la loss et arrêter l’entraînement lorsque la perte ne diminue plus. Cela s’appelle l’early stopping. Ici, on surveille la loss d'entraînement : cela détecte la fin de la convergence, pas le surapprentissage (pour cela, il faut surveiller la loss d'un jeu de validation, voir la remarque plus bas). On peut automatiser le processus avec quelques lignes de Python. Tout d'abord, il faut remettre le nombre d'epoch à 5000. Ensuite il faut créer les variables suivantes et les ajouter avant la classe qui construit le modèle :
 
 .. code-block:: python
 
@@ -222,9 +223,105 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
 💡 **Remarque** :  
 
 - Cette méthode simple permet de déterminer un nombre d’epochs approprié automatiquement.  
-- Dans cet exemple, le modèle avec standardisation s'arrête à l'epoch 3267, avec une loss $$\approx 0$$, alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
+- Dans cet exemple, le modèle avec standardisation s'arrête vers l'epoch 3 100 à 3 300 avec une loss $$\approx 0$$ (le chiffre exact varie d'une machine à l'autre : la loss est alors si proche de 0 que de minuscules erreurs d'arrondi décident de l'arrêt), alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
 - Le choix de la patience est donc important : si elle est trop petite, on risque d'arrêter un modèle qui aurait encore pu progresser.
 - Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (chapitre 3, section 3.2).
+
+**Programme complet de la section 7** (suivi de la loss et early stopping) :
+
+.. spoiler::
+
+    .. code-block:: python
+
+        import torch
+        import torch.nn as nn
+        import torch.optim as optim
+        import matplotlib.pyplot as plt
+
+        torch.manual_seed(0)  # pour obtenir les mêmes résultats à chaque exécution
+
+        # Données d'entraînement
+        X = torch.tensor([[0.],[10.],[20.],[30.],[40.],[50.]])
+        y = 2*X + 1
+
+        # Standardisation
+        X_mean, X_std = X.mean(), X.std()
+        X_stdized = (X - X_mean)/X_std
+
+        # Listes pour stocker l'évolution de la loss (section 7.1)
+        losses_no_std = []
+        losses_std = []
+
+        # Paramètres pour l'early stopping (section 7.3)
+        patience = 50
+        best_loss_no_std = float('inf')
+        best_loss_std = float('inf')
+        counter_no_std = 0
+        counter_std = 0
+
+        class MLP(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.net = nn.Sequential(
+                    nn.Linear(1, 5),
+                    nn.ReLU(),
+                    nn.Linear(5, 1)
+                )
+            def forward(self, x):
+                return self.net(x)
+
+        model_no_std = MLP()
+        model_std = MLP()
+        optimizer_no_std = optim.SGD(model_no_std.parameters(), lr=0.001)
+        optimizer_std = optim.SGD(model_std.parameters(), lr=0.01)
+
+        for epoch in range(5000):
+            # Sans standardisation : entraîné tant que son early stopping ne l'arrête pas
+            if counter_no_std < patience:
+                pred_no_std = model_no_std(X)
+                loss_no_std = ((pred_no_std - y)**2).mean()
+                optimizer_no_std.zero_grad()
+                loss_no_std.backward()
+                optimizer_no_std.step()
+                losses_no_std.append(loss_no_std.item())
+                if loss_no_std.item() < best_loss_no_std:
+                    best_loss_no_std = loss_no_std.item()
+                    counter_no_std = 0
+                else:
+                    counter_no_std += 1
+                    if counter_no_std == patience:
+                        print(f"Arrêt anticipé (sans std) à l'epoch {epoch}, "
+                              f"loss = {best_loss_no_std:.4f}")
+
+            # Avec standardisation : même principe
+            if counter_std < patience:
+                pred_std = model_std(X_stdized)
+                loss_std = ((pred_std - y)**2).mean()
+                optimizer_std.zero_grad()
+                loss_std.backward()
+                optimizer_std.step()
+                losses_std.append(loss_std.item())
+                if loss_std.item() < best_loss_std:
+                    best_loss_std = loss_std.item()
+                    counter_std = 0
+                else:
+                    counter_std += 1
+                    if counter_std == patience:
+                        print(f"Arrêt anticipé (avec std) à l'epoch {epoch}, "
+                              f"loss = {best_loss_std:.4f}")
+
+            # Les deux modèles sont arrêtés : on sort de la boucle
+            if counter_no_std >= patience and counter_std >= patience:
+                break
+
+        # Visualisation de la loss (section 7.1)
+        plt.plot(losses_no_std, label='Sans standardisation')
+        plt.plot(losses_std, label='Avec standardisation')
+        plt.xlabel('Epoch')
+        plt.ylabel('Loss MSE')
+        plt.title("Évolution de la loss pendant l'entraînement")
+        plt.legend()
+        plt.show()
 
 .. slide::
 📖 8. Observer le modèle avec ``torch-summary`` et la performance des gradients avec autograd profiler
@@ -269,7 +366,7 @@ Explications :
   - le type de couche (Linear, ReLU…)
   - la taille des tenseurs intermédiaires
   - le nombre de paramètres
-  - le nombre de paramètres entraînables
+  - et, en bas du tableau, le nombre total de paramètres et de paramètres entraînables
 
 
 
@@ -433,8 +530,8 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
 .. step::
     1) Génère un jeu de données 1D avec ``N=100`` points :  
 
-        - ``X`` uniformément dans $$[-3.14,3.14]$$.
-        - ``y = sin(X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(y)``.
+        - ``X = torch.linspace(-3, 3, 100).unsqueeze(1)`` : 100 points régulièrement espacés dans $$[-3, 3]$$.
+        - ``y = sin(X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(X)``.
 
 .. step::
     2) Définit trois modèles MLP avec ``Tanh`` comme activation :  
@@ -444,7 +541,7 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
         - Grand : 2 couches cachées de 50 neurones chacune
 
 .. step::
-    3) Entraîne chaque modèle avec ``MSELoss`` et ``Adam`` pendant :  
+    3) Entraîne chaque modèle avec ``MSELoss`` et ``Adam`` (learning rate de 0.01) pendant :  
 
         - Petit : 2000 epochs  
         - Petit long : 10000 epochs  
@@ -487,7 +584,7 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
     2. Pour l’entraînement, penser à ``optimizer.zero_grad()``, ``loss.backward()``, ``optimizer.step()``.  
     3. Stocker les losses à chaque epoch pour pouvoir les tracer ensuite.  
     4. Pour la nouvelle valeur de test, utiliser ``with torch.no_grad()``.
-    5. Faire de l'Early Stopping pour prévenir l'overfitting.
+    5. Faire de l'early stopping sur la loss d'un jeu de validation (des données non utilisées pour l'entraînement) pour prévenir l'overfitting.
 
 
 **Résultats attendus :**

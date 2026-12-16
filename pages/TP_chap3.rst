@@ -110,7 +110,7 @@ Dans cet exercice, vous allez entraîner un modèle de classification binaire su
 
 **Objectif :**
 
-    - Séparer les données en deux ensembles, pour l'entraînement et pour la validation
+    - Séparer les données en deux ensembles, pour l'entraînement et pour la validation. Avec seulement 569 tumeurs, on se passe ici de jeu de test : les métriques mesurées sur la validation, qui sert aussi à choisir le meilleur modèle, sont donc un peu optimistes (chapitre 3, section 3.1). En pratique, on les mesurerait sur un jeu de test.
     - Garder le meilleur modèle
     - Calculer et interpréter les métriques de classification
 
@@ -331,7 +331,7 @@ L'exactitude du meilleur modèle sur le jeu de validation est proche de :
 
 - 97.41 % avec un learning rate de 0.001
 - 91.85 % avec un learning rate de 0.0001
-- 64.81 % avec un learning rate de 0.1
+- 68.89 % avec un learning rate de 0.1
 
 Avec un learning rate de 0.001, la matrice de confusion est similaire à celle-ci :
 

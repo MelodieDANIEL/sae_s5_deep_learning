@@ -52,7 +52,7 @@ Les réseaux de neurones convolutifs (CNN, de Convolutional Neural Networks en a
 
 1. **Trop de paramètres → partage de poids** : le même petit filtre est appliqué sur toute l'image. Il n'a que quelques poids, quelle que soit la taille de l'image (calcul en section 2.1).
 2. **Perte de structure spatiale → traitement local** : le filtre travaille sur des pixels voisins, sans aplatir l'image. Les relations entre pixels voisins sont préservées.
-3. **Pas de généralisation spatiale → invariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
+3. **Pas de généralisation spatiale → équivariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout, et la carte d'activation se décale avec lui (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
 
 .. slide::
 
@@ -399,7 +399,7 @@ Pour conserver la taille, on ajoute de chaque côté autant de zéros que de pix
 
 Les couches de pooling permettent de réduire progressivement la taille spatiale des représentations, ce qui :
 
-- **Diminue le nombre de paramètres et le temps de calcul** : en réduisant la taille spatiale (par exemple de 224×224 à 112×112), on divise par 4 le nombre de valeurs à traiter dans les couches suivantes ce qui implique moins de paramètres et un entraînement plus rapide.
+- **Diminue le nombre de paramètres et le temps de calcul** : en réduisant la taille spatiale (par exemple de 224×224 à 112×112), on divise par 4 le nombre de valeurs à traiter dans les couches suivantes, donc moins de calculs, et moins de paramètres dans la première ``nn.Linear`` après ``Flatten`` (le nombre de paramètres d'une convolution, lui, ne dépend pas de la taille de l'image).
 - **Apporte une invariance aux petites translations** : si un motif (par exemple un œil) se déplace légèrement dans l'image (de quelques pixels), le max pooling va quand même détecter la même valeur maximale dans la région. Cela rend le réseau plus robuste aux petits déplacements des objets
 - **Augmente le champ réceptif** : après un pooling, chaque neurone "voit" une région plus grande de l'image d'origine, ce qui lui permet de capturer des motifs plus globaux
 
@@ -814,6 +814,10 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
            x = self.classification(x)
            return x
 
+   # Pour d'autres images (MNIST : 1 canal, 28×28), adaptez in_channels de la
+   # première convolution et la taille d'entrée de la première nn.Linear
+   # (voir l'astuce de la section 3.4).
+
    # 3. Préparer les données avec DataLoader
    # Définir les transformations
    train_transform = transforms.Compose([
@@ -944,7 +948,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
    # Charger le meilleur modèle sauvegardé
    checkpoint = torch.load('checkpoints/best_model.pth')
    model.load_state_dict(checkpoint['model_state_dict'])
-   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch']}, "
+   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch'] + 1}, "
          f"val_loss: {checkpoint['val_loss']:.4f})")
    
    # Passer en mode évaluation
@@ -973,7 +977,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
            
            # Garder les prédictions et les labels de chaque batch pour la matrice de
            # confusion (optionnel) : .cpu() ramène le tenseur du GPU vers le CPU et
-           # .numpy() le convertit en tableau NumPy (chapitre 4, section 2.3), puis
+           # .numpy() le convertit en tableau NumPy (l'inverse de torch.from_numpy), puis
            # .extend() ajoute ses valeurs une par une à la liste
            all_predictions.extend(predicted.cpu().numpy())
            all_labels.extend(labels.cpu().numpy())
