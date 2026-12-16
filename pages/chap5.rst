@@ -675,7 +675,7 @@ On définit ensuite les transformations (chapitre 4, section 5.4), puis on crée
        print(images.shape)       # torch.Size([2, 3, 224, 224]) : un batch de 2 images
        break
 
-On a toujours besoin des deux, comme au chapitre 3 : le ``Dataset`` renvoie **une** image à la fois, et le ``DataLoader`` les regroupe en **batchs** pour l'entraînement. Le ``Dataset`` de validation se crée de la même façon, avec ses propres images et ``val_transform`` (exemple complet en section 6.1).
+On a toujours besoin des deux, comme au chapitre 3 : le ``Dataset`` renvoie **une** image à la fois, et le ``DataLoader`` les regroupe en **batchs** pour l'entraînement. Le ``Dataset`` de validation se crée de la même façon, avec ses propres images et ``val_transform`` (exemple complet en section 5.1).
 
 💡 **Pourquoi pas d'augmentation pour la validation et le test ?** On veut évaluer le modèle sur les vraies images, pas sur des versions modifiées artificiellement (chapitre 4, section 5.4).
 

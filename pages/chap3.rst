@@ -594,7 +594,7 @@ Entre les deux, chaque couche transforme les valeurs qu'elle reçoit. Par exempl
 
 En classification, on distingue deux types de mesures :
 
-- la **fonction de perte** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 11) ;
+- la **fonction de perte** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 7) ;
 - les **métriques d'évaluation** (exactitude, précision…), utilisées pour juger le modèle : elles reposent souvent sur des seuils (par exemple « probabilité > 0.5 »), qui ne sont pas dérivables, mais elles sont plus faciles à interpréter.
 
 6.1. La fonction de perte : l'entropie croisée
@@ -788,7 +788,7 @@ Chaque ligne correspond à une classe réelle (vérité terrain) et chaque colon
 
 Un réseau de classification se découpe souvent en deux parties : des couches qui **transforment la donnée** pour en garder les informations utiles, puis des couches finales qui **calculent un score par classe**. À la sortie de la première partie, juste avant les couches finales, chaque donnée est représentée par une liste de valeurs calculées par le réseau, et les classes sont en général bien séparées.
 
-Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent surtout les **voisinages** : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. Seules ces proximités locales s'interprètent : les distances entre groupes et la taille des groupes n'ont pas de sens (et une PCA peut superposer en 2D des points éloignés). On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
+Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). t-SNE et UMAP conservent surtout les **voisinages** : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. Seules ces proximités locales s'interprètent : les distances entre groupes et la taille des groupes n'ont pas de sens. La PCA, elle, garde les directions où les valeurs varient le plus, et peut superposer en 2D des points éloignés. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
 
 .. slide::
 

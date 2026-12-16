@@ -219,7 +219,7 @@ Dans PyTorch, les fonctions d'activation sont disponibles dans ``torch`` :
 3. **ReLU** : ``torch.relu(x)``
 4. **Softmax** : ``torch.softmax(x, dim=1)``
 
-Pour construire un réseau (sections 2.5 et 5), on les utilise plutôt sous forme de couches, disponibles dans ``torch.nn`` : ``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()`` et ``nn.Softmax(dim=1)``.
+Pour construire un réseau (sections 2.5 et 6), on les utilise plutôt sous forme de couches, disponibles dans ``torch.nn`` : ``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()`` et ``nn.Softmax(dim=1)``.
 
 
 .. slide::
@@ -786,7 +786,7 @@ Les sorties attendues sont $$y_{true} = [1, 121]$$.
 
     - La standardisation rend l'entraînement plus stable : avec des entrées de grande échelle, la descente de gradient peut ne pas converger du tout.  
     - Même pour un réseau simple, ne pas standardiser peut faire échouer l'entraînement, alors que la standardisation corrige ce problème.
-    - De plus, si les données d'entrée sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
+    - De plus, si les données sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
 
 .. slide::
 6.8. Ajouter ou supprimer des dimensions : ``unsqueeze`` et ``squeeze``

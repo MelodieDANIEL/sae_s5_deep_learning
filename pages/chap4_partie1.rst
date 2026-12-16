@@ -444,7 +444,7 @@ Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``.
    print(seq[1:6:2])   # [1 3 5]    -> avec un pas de 2
    print(seq[:3])      # [0 1 2]    -> du début jusqu'à l'indice 3 (exclu)
    print(seq[-2:])     # [4 5]      -> les 2 derniers éléments
-   print(seq[::-1])    # [5 4 3 2 1 0] -> un pas de -1 inverse l'ordre
+   print(seq[::-1])    # [5 4 3 2 1 0] -> un pas de -1 inverse l'ordre (NumPy seulement : interdit sur un tenseur PyTorch)
 
 Pour un tableau à plusieurs dimensions, on sépare les dimensions par une virgule. Le caractère ``:`` seul signifie « tout prendre » :
 
