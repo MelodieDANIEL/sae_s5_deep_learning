@@ -16,48 +16,7 @@ Chapitre 2 — Perceptron multi-couches (partie 2)
     - Construire un réseau de neurones avec ``torch.nn``. 
     - Faire un entraînement simple d’un MLP pour un problème de régression.   
     - Suivre l’évolution de la loss et interpréter les résultats.  
-    - Utiliser ``torch-summary`` pour inspecter l’architecture du réseau.  
-
-
-.. slide::
-
-📖 6. Broadcasting
-----------------------------
-
-6.1. Qu'est-ce que le broadcasting ?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Le broadcasting est un mécanisme qui permet à PyTorch de faire des opérations entre tenseurs de dimensions différentes sans avoir à écrire de boucles. C'est comme cela qu'est fait l'opération de centrage des données (soustraction de la moyenne) dans la standardisation des données.
-
-💡 Idée principale :
-
-- Si les dimensions des tenseurs sont compatibles, PyTorch réplique automatiquement le tenseur de plus petite dimension pour correspondre à la taille du tenseur le plus grand.
-- Cela permet de vectoriser les calculs et de rendre le code plus simple et rapide.
-
-.. slide::
-6.2. Exemple de broadcasting pour centrer des données
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   import torch
-
-   # Matrice 3x2
-   X = torch.tensor([[1., 2.],
-                     [3., 4.],
-                     [5., 6.]])
-
-   # Moyenne de chaque colonne
-   mean = X.mean(dim=0)  # dimension (2,)
-
-   # On soustrait la moyenne à chaque ligne
-   X_centered = X - mean  # broadcasting
-
-   print("X centré :", X_centered)
-
-💡 Conclusion : Même si ``mean`` est un vecteur (dimension 2), PyTorch l’applique à toutes les lignes de ``X``. Le tenseur ``mean`` est automatiquement “étendu” pour correspondre à ``X``.  
-
-✅ Résultat : On peut centrer toutes les lignes d’un coup, sans boucle.
-
+    - Séparer entraînement, validation et test, et arrêter l'entraînement au bon moment (early stopping).  
 
 
 .. slide::
@@ -94,21 +53,22 @@ Ensuite, pendant l’entraînement, on ajoute la valeur de la loss dans les list
 
     ...
 
-    # Sans standardisation
-    pred_no_std = model_no_std(X)
-    
-    ...
+    for epoch in range(5000):
+        # Sans standardisation
+        pred_no_std = model_no_std(X)
 
-    optimizer_no_std.step()
-    losses_no_std.append(loss_no_std.item()) # Ligne à ajouter
+        ...
 
-    # Avec standardisation
-    pred_std = model_std(X_stdized)
-    
-    ...
+        optimizer_no_std.step()
+        losses_no_std.append(loss_no_std.item()) # Ligne à ajouter
 
-    optimizer_std.step()
-    losses_std.append(loss_std.item()) # Ligne à ajouter
+        # Avec standardisation
+        pred_std = model_std(X_stdized)
+
+        ...
+
+        optimizer_std.step()
+        losses_std.append(loss_std.item()) # Ligne à ajouter
 
     ...
 
@@ -143,13 +103,35 @@ Enfin on ajoute les lignes de code suivantes pour tracer les loss à la fin du c
   - Dans cet exemple, la loss du modèle avec standardisation vaut encore 30.8 après 500 epochs, puis 0.005 après 2000 epochs, et elle se stabilise à 0 avant 3000 epochs. Sans standardisation, elle reste bloquée autour de 667. Vous pouvez réduire le nombre d'epochs et vérifier que 3000 epochs suffisent.
 
 .. note::
-    **Remarque** : les poids du modèle sont initialisés au hasard. La graine fixée dans le code de la section 5.6 (``torch.manual_seed(0)``) permet de retrouver ces valeurs à chaque exécution. Si vous la retirez, le graphique de la loss changera à chaque fois.
+    **Remarque** : les poids du modèle sont initialisés au hasard. La graine fixée dans le code de la section 6.6 (``torch.manual_seed(0)``) permet de retrouver ces valeurs à chaque exécution. Si vous la retirez, le graphique de la loss changera à chaque fois.
 
 .. slide::
-7.3. Early Stopping
+7.3. Généraliser : entraînement, validation et test
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Pour vérifier qu'un modèle **généralise**, c'est-à-dire qu'il prédit bien sur des données nouvelles, on découpe les données en trois ensembles : **train** pour entraîner, **validation** pour évaluer à chaque epoch et décider (quand arrêter, quel modèle garder), **test** pour mesurer une seule fois les performances finales. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
+
+Pour vérifier qu'un modèle généralise, on découpe les données en trois ensembles indépendants :
+
+1. **Train** (70-80 %) : pour entraîner le modèle (calcul du gradient et mise à jour des poids).
+2. **Validation** (10-15 %) : pour évaluer le modèle à la fin de chaque epoch, sans mettre à jour les poids. Elle sert à détecter le surapprentissage (*overfitting*, voir l'exercice 3 plus bas), à choisir les hyperparamètres (nombre de couches, learning rate…), à décider quand arrêter l'entraînement et à garder le meilleur modèle.
+3. **Test** (10-15 %) : pour mesurer une seule fois, à la fin, les performances finales sur des données jamais vues.
+
+.. slide::
+
+.. warning::
+
+   ⚠️ **Ne jamais utiliser le test pendant l'entraînement**, ni pour choisir entre plusieurs modèles (ce choix se fait sur la validation) : sinon, ses résultats sont trop optimistes (fuite de données, *data leakage*).
+
+   ⚠️ **Standardisation** : la moyenne et l'écart-type se calculent **sur le train uniquement**, puis on applique ces mêmes valeurs à la validation et au test.
+
+Le chapitre 3 (section 3.1) montre comment faire ce découpage avec PyTorch.
+
+.. slide::
+7.4. Early Stopping
 ~~~~~~~~~~~~~~~~~~~~
 
-Pour éviter de trop entraîner le modèle, on peut surveiller la loss et arrêter l’entraînement lorsque la perte ne diminue plus. Cela s’appelle l’early stopping. On peut automatiser le processus avec PyTorch. Tout d'abord, il faut remettre le nombre d'epoch à 5000. Ensuite il faut créer les variables suivantes et les ajouter avant la classe qui construit le modèle :
+Pour ne pas entraîner le modèle plus longtemps que nécessaire, on peut surveiller la loss et arrêter l’entraînement lorsque la perte ne diminue plus. Cela s’appelle l’early stopping. Ici, on surveille la loss d'entraînement : cela détecte la fin de la convergence, pas le surapprentissage (pour cela, il faut surveiller la loss d'un jeu de validation, voir la remarque plus bas). On peut automatiser le processus avec quelques lignes de Python. Tout d'abord, il faut remettre le nombre d'epoch à 5000. Ensuite il faut créer les variables suivantes et les ajouter avant la classe qui construit le modèle :
 
 .. code-block:: python
 
@@ -168,6 +150,8 @@ Pour éviter de trop entraîner le modèle, on peut surveiller la loss et arrêt
     ...
 
 .. slide::
+⚠️ Les fragments de cette section (avec ``...``) complètent le code de la section 6.6 : exécutés seuls, ils donnent des chiffres sans signification. Le programme complet est donné à la fin de la section.
+
 Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir arrêter l'un et continuer à entraîner l'autre. Pour cela, on compte, pour chaque modèle, le nombre d'epochs sans amélioration de la loss. Quand ce compteur atteint ``patience``, le modèle n'est plus entraîné. La boucle se termine quand les deux modèles sont arrêtés. Modifiez la boucle d'entraînement comme suit :
 
 .. code-block:: python
@@ -222,59 +206,122 @@ Les deux modèles n'ont pas besoin du même nombre d'epochs : il faut pouvoir ar
 💡 **Remarque** :  
 
 - Cette méthode simple permet de déterminer un nombre d’epochs approprié automatiquement.  
-- Dans cet exemple, le modèle avec standardisation s'arrête à l'epoch 3267, avec une loss $$\approx 0$$, alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
+- Dans cet exemple, le modèle avec standardisation s'arrête vers l'epoch 3 100 à 3 300 avec une loss $$\approx 0$$ (le chiffre exact varie d'une machine à l'autre : la loss est alors si proche de 0 que de minuscules erreurs d'arrondi décident de l'arrêt), alors que le modèle sans standardisation s'arrête dès l'epoch 51. Pourquoi si tôt ? Au début de l'entraînement, le pas de la descente de gradient est trop grand pour des données non standardisées, et la loss fait un grand saut. Elle redescend ensuite, mais trop lentement pour retrouver sa meilleure valeur en 50 epochs.
 - Le choix de la patience est donc important : si elle est trop petite, on risque d'arrêter un modèle qui aurait encore pu progresser.
-- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (chapitre 3, section 3.2).
+- Dans la pratique, on combine souvent early stopping avec un jeu de validation pour éviter le surapprentissage (section 7.3 ; mise en œuvre au chapitre 3, section 3.2).
+
+**Programme complet de la section 7** (suivi de la loss et early stopping) :
+
+.. spoiler::
+
+    .. code-block:: python
+
+        import torch
+        import torch.nn as nn
+        import torch.optim as optim
+        import matplotlib.pyplot as plt
+
+        torch.manual_seed(0)  # pour obtenir les mêmes résultats à chaque exécution
+
+        # Données d'entraînement
+        X = torch.tensor([[0.],[10.],[20.],[30.],[40.],[50.]])
+        y = 2*X + 1
+
+        # Standardisation
+        X_mean, X_std = X.mean(), X.std()
+        X_stdized = (X - X_mean)/X_std
+
+        # Listes pour stocker l'évolution de la loss (section 7.1)
+        losses_no_std = []
+        losses_std = []
+
+        # Paramètres pour l'early stopping (section 7.4)
+        patience = 50
+        best_loss_no_std = float('inf')
+        best_loss_std = float('inf')
+        counter_no_std = 0
+        counter_std = 0
+
+        class MLP(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.net = nn.Sequential(
+                    nn.Linear(1, 5),
+                    nn.ReLU(),
+                    nn.Linear(5, 1)
+                )
+            def forward(self, x):
+                return self.net(x)
+
+        model_no_std = MLP()
+        model_std = MLP()
+        optimizer_no_std = optim.SGD(model_no_std.parameters(), lr=0.001)
+        optimizer_std = optim.SGD(model_std.parameters(), lr=0.01)
+
+        for epoch in range(5000):
+            # Sans standardisation : entraîné tant que son early stopping ne l'arrête pas
+            if counter_no_std < patience:
+                pred_no_std = model_no_std(X)
+                loss_no_std = ((pred_no_std - y)**2).mean()
+                optimizer_no_std.zero_grad()
+                loss_no_std.backward()
+                optimizer_no_std.step()
+                losses_no_std.append(loss_no_std.item())
+                if loss_no_std.item() < best_loss_no_std:
+                    best_loss_no_std = loss_no_std.item()
+                    counter_no_std = 0
+                else:
+                    counter_no_std += 1
+                    if counter_no_std == patience:
+                        print(f"Arrêt anticipé (sans std) à l'epoch {epoch}, "
+                              f"loss = {best_loss_no_std:.4f}")
+
+            # Avec standardisation : même principe
+            if counter_std < patience:
+                pred_std = model_std(X_stdized)
+                loss_std = ((pred_std - y)**2).mean()
+                optimizer_std.zero_grad()
+                loss_std.backward()
+                optimizer_std.step()
+                losses_std.append(loss_std.item())
+                if loss_std.item() < best_loss_std:
+                    best_loss_std = loss_std.item()
+                    counter_std = 0
+                else:
+                    counter_std += 1
+                    if counter_std == patience:
+                        print(f"Arrêt anticipé (avec std) à l'epoch {epoch}, "
+                              f"loss = {best_loss_std:.4f}")
+
+            # Les deux modèles sont arrêtés : on sort de la boucle
+            if counter_no_std >= patience and counter_std >= patience:
+                break
+
+        # Visualisation de la loss (section 7.1)
+        plt.plot(losses_no_std, label='Sans standardisation')
+        plt.plot(losses_std, label='Avec standardisation')
+        plt.xlabel('Epoch')
+        plt.ylabel('Loss MSE')
+        plt.title("Évolution de la loss pendant l'entraînement")
+        plt.legend()
+        plt.show()
 
 .. slide::
-📖 8. Observer le modèle avec ``torch-summary`` et la performance des gradients avec autograd profiler
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+📖 8. Mesurer la performance des gradients avec le profiler d'autograd
 -------------------
 
 Il existe plusieurs outils PyTorch qui permettent d'inspecter et de profiler les modèles. Le but étant de parvenir à identifier les goulots d'étranglement et à optimiser les performances. Parmi eux, on trouve :
 
-- ``torchsummary`` : pour visualiser la structure du modèle et le nombre de paramètres par couche.
+- ``torchsummary`` : ``summary(model_std, (1,), device="cpu")`` affiche, pour chaque couche, la forme de sortie et le nombre de paramètres (présenté en détail au chapitre 5, section 3.4, là où il sert le plus).
 - ``torch.autograd.profiler`` : pour profiler le calcul des gradients et identifier les opérations coûteuses.
 
-8.1. Utiliser ``torchsummary``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``torchsummary`` permet de visualiser la structure du modèle et le nombre de paramètres par couche avant l'entraînement. Pour l'utiliser, il faut d'abord l'installer :
-
-.. code-block:: bash
-
-    uv add torch-summary
-
-Ensuite, juste après la définition de votre modèle, vous pouvez faire un résumé du modèle :
-
-.. code-block:: python
-
-    from torchsummary import summary
-
-    # Un nouveau modèle de même architecture que model_std, sur CPU
-    model_std_cpu = MLP().to("cpu")
-
-    # Résumé du modèle
-    # (1,) : dimensions d'un échantillon (hors batch), ici une seule valeur
-    summary(model_std_cpu, (1,), device="cpu")
-
 .. slide::
-Explications :
-
-- ``(1,)`` : dimensions d’un échantillon (hors batch), donné en deuxième argument.  
-  Dans notre exemple, chaque échantillon est une seule valeur, donc ``(1,)``.  
-- ``device`` : est égal à ``"cpu"`` pour éviter tout conflit CUDA si le modèle ou PyTorch envoie certains tenseurs sur GPU.  
-
-- Résultat : pour chaque couche, on voit :
-
-  - le type de couche (Linear, ReLU…)
-  - la taille des tenseurs intermédiaires
-  - le nombre de paramètres
-  - le nombre de paramètres entraînables
-
-
-
-.. slide::
-8.2. Rôle du profiler
+8.1. Rôle du profiler
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``torch.autograd.profiler.profile`` pour profiler le calcul des gradients ce qui permet de :
 
@@ -284,10 +331,10 @@ Pour encore plus améliorer la performance de votre modèle, PyTorch fournit ``t
 
 
 .. slide::
-8.3. Exemple d'utilisation du profiler pour l'exemple de régression
+8.2. Exemple d'utilisation du profiler pour l'exemple de régression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour tester le profiler, il suffit d'ajouter le code suivant juste après le code de ``torchsummary`` :
+Pour tester le profiler, il suffit d'ajouter le code suivant juste après la création des modèles de la section 6.6 :
 
 .. code-block:: python
 
@@ -337,7 +384,7 @@ Pour tester le profiler, il suffit d'ajouter le code suivant juste après le cod
         - ``# of Calls`` : nombre d’appels à l’opération.
 
     - Les **couches linéaires** (``aten::linear``) prennent la majeure partie du temps : multiplication matricielle + bias.
-    - Les **activations** (``ReLU``, ``Tanh``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
+    - Les **activations** (ici ``ReLU``) et les calculs de **loss** (``mean``, ``pow``) consomment moins de temps mais sont nécessaires pour propager les gradients.
     - Les opérations comme ``detach`` ou ``clone`` apparaissent lorsqu’on fait des copies ou qu’on détache un tenseur du graphe pour ne pas calculer de gradient dessus.
     - Ce profilage permet de **visualiser les goulots d’étranglement** et d’optimiser l’entraînement si nécessaire.
 
@@ -397,7 +444,7 @@ Comprendre l’importance de la standardisation des données pour l’entraînem
 **Astuce :**
 .. spoiler::
     .. discoverList::
-        1. N’oubliez pas d'initialiser les poids du modèle avec ``torch.randn()`` pour un démarrage aléatoire et de  mettre ``optimizer.zero_grad()`` avant ``loss.backward()``.  
+        1. Les poids d'un ``nn.Linear`` sont initialisés au hasard automatiquement : fixez la graine (``torch.manual_seed``) pour retrouver les mêmes résultats, et mettez ``optimizer.zero_grad()`` avant ``loss.backward()``.  
         2. Pour standardiser, utilisez ``(X - X_mean)/X_std``.  
         3. Pour visualiser la loss : stockez ``loss.item()`` à chaque epoch et utilisez ``matplotlib.pyplot.plot()``.  
         4. Pour visualiser les prédictions, utilisez un scatter plot avec les données réelles et les prédictions des deux modèles.
@@ -405,7 +452,7 @@ Comprendre l’importance de la standardisation des données pour l’entraînem
         6. Pour que l’early stopping fonctionne correctement avec ce type de données, il est conseillé de :
 
             - Mettre le paramètre ``patience`` à 20.  
-            - Comparer la perte actuelle avec la meilleure perte précédente en utilisant un seuil de tolérance. Par exemple, arrondir la perte à 5 pour considérer une amélioration significative (``if loss.item() < best_loss - 5``)
+            - Comparer la perte actuelle avec la meilleure perte précédente en utilisant un seuil de tolérance. Par exemple, ne compter une amélioration que si la perte baisse d'au moins 5 (``if loss.item() < best_loss - 5``)
 
 **Résultat attendu :**  
 Le graphique montre les prédictions du MLP sur les données brutes (rouge) et standardisées (bleu) par rapport aux données réelles (noir). Vous devez obtenir un résultat similaire à celui-ci avant de réduire le nombre d'epochs :
@@ -433,8 +480,8 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
 .. step::
     1) Génère un jeu de données 1D avec ``N=100`` points :  
 
-        - ``X`` uniformément dans $$[-3.14,3.14]$$.
-        - ``y = sin(X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(y)``.
+        - ``X = torch.linspace(-3, 3, 100).unsqueeze(1)`` : 100 points régulièrement espacés dans $$[-3, 3]$$.
+        - ``y = sin(X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(X)``.
 
 .. step::
     2) Définit trois modèles MLP avec ``Tanh`` comme activation :  
@@ -444,7 +491,7 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
         - Grand : 2 couches cachées de 50 neurones chacune
 
 .. step::
-    3) Entraîne chaque modèle avec ``MSELoss`` et ``Adam`` pendant :  
+    3) Entraîne chaque modèle avec ``MSELoss`` et ``Adam`` (learning rate de 0.01) pendant :  
 
         - Petit : 2000 epochs  
         - Petit long : 10000 epochs  
@@ -487,7 +534,7 @@ Cet exercice permet d'observer l'overfitting avec un MLP sur des données bruit�
     2. Pour l’entraînement, penser à ``optimizer.zero_grad()``, ``loss.backward()``, ``optimizer.step()``.  
     3. Stocker les losses à chaque epoch pour pouvoir les tracer ensuite.  
     4. Pour la nouvelle valeur de test, utiliser ``with torch.no_grad()``.
-    5. Faire de l'Early Stopping pour prévenir l'overfitting.
+    5. Faire de l'early stopping sur la loss d'un jeu de validation (des données non utilisées pour l'entraînement) pour prévenir l'overfitting.
 
 
 **Résultats attendus :**

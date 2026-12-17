@@ -161,7 +161,7 @@ Dans la Figure 2, chaque canal est affiché séparément comme une image en nive
 1.3. Une image est un tenseur
 ~~~~~~~~~~~~~~~~~~~
 
-Une image couleur est donc un **tableau à 3 dimensions** : la hauteur $$H$$ (nombre de lignes), la largeur $$W$$ (nombre de colonnes) et le nombre de canaux $$C$$ (1 pour les niveaux de gris, 3 pour RGB, 4 pour RGBA).
+Une image couleur est donc un **tableau à 3 dimensions** : la hauteur $$H$$ (nombre de lignes), la largeur $$W$$ (nombre de colonnes) et le nombre de canaux $$C$$ (3 pour RGB, 4 pour RGBA). Une image en niveaux de gris a un seul canal : NumPy la donne souvent en $$(H, W)$$, et ``ToTensor`` en $$(1, H, W)$$.
 
 .. figure:: images/image_tensor.png
    :align: center
@@ -175,6 +175,22 @@ Selon la bibliothèque, l'ordre des dimensions n'est pas le même (exemples avec
 - **channel-last** $$(H, W, C)$$ : NumPy, PIL, Matplotlib, OpenCV → ``(482, 644, 3)``.
 - **channel-first** $$(C, H, W)$$ : **PyTorch** → ``(3, 482, 644)``.
 - **batch** $$(N, C, H, W)$$ : PyTorch traite les données par batch (voir chapitre 3) → ``(32, 3, 482, 644)`` pour 32 images.
+
+**Passer d'un ordre à l'autre : ``permute``**
+
+- ``permute`` réarrange les dimensions dans un nouvel ordre.  
+- On s'en sert pour passer de $$(H, W, C)$$ (NumPy, PIL, Matplotlib) à $$(C, H, W)$$ (PyTorch), et inversement.
+
+.. code-block:: python
+
+   import torch
+
+   img = torch.rand(482, 644, 3)          # une image (H, W, C), comme NumPy la donne
+   print("Avant permute :", img.shape)    # torch.Size([482, 644, 3])
+
+   # nouvel ordre : l'ancienne dimension 2 (C), puis 0 (H), puis 1 (W)
+   img_t = img.permute(2, 0, 1)
+   print("Après permute :", img_t.shape)  # torch.Size([3, 482, 644]) -> (C, H, W)
 
 💡 Une seule image de 482 × 644 pixels contient déjà $$482 \times 644 \times 3 = 931\,224$$ valeurs, contre seulement 4 valeurs pour une fleur du jeu de données Iris. C'est pour cela que l'on utilisera des réseaux adaptés aux images au chapitre 5 !
 
@@ -192,7 +208,7 @@ Les valeurs des pixels peuvent être stockées de deux façons :
 
 .. warning::
 
-   ⚠️ **Attention aux dépassements avec le type uint8 !** Un ``uint8`` ne peut contenir que des valeurs entre 0 et 255. Si un calcul dépasse ces bornes, la valeur « fait le tour » (calcul modulo 256), sans aucun message d'erreur :
+   ⚠️ **Attention aux dépassements avec le type uint8 !** Un ``uint8`` ne peut contenir que des valeurs entre 0 et 255. Entre tableaux ``uint8``, si un calcul dépasse ces bornes, la valeur « fait le tour » (calcul modulo 256), sans aucun message d'erreur (en revanche, avec NumPy 2, écrire un entier hors de [0, 255] dans un ``uint8`` lève une erreur) :
 
    .. code-block:: python
 
@@ -237,6 +253,7 @@ En Deep Learning, on utilise presque toujours **RGB** : c'est le format des fich
    from PIL import Image
    import numpy as np
 
+   # ballon.jpg : lien de téléchargement au début du chapitre, à placer à côté du notebook
    img_pil = Image.open('ballon.jpg')   # charger l'image
    print(img_pil.size)                  # (644, 482)  ⚠️ (largeur, hauteur) avec PIL !
    # RGB -> 3 canaux ('L' = niveaux de gris, 'RGBA' = avec transparence)
@@ -310,7 +327,7 @@ Lorsque le tableau n'a que 2 dimensions $$(H, W)$$, ``plt.imshow`` utilise par d
 2.3. Passer en PyTorch (et revenir)
 ~~~~~~~~~~~~~~~~~~~
 
-Pour donner une image à un réseau de neurones, il faut la convertir en **tenseur PyTorch au format** $$(C, H, W)$$. Il existe plusieurs méthodes :
+Pour donner une image à un réseau de neurones, il faut la convertir en **tenseur PyTorch au format** $$(C, H, W)$$, avec ``permute(2, 0, 1)`` ou ``ToTensor``. Il existe plusieurs méthodes :
 
 .. code-block:: python
 
@@ -338,7 +355,7 @@ Pour donner une image à un réseau de neurones, il faut la convertir en **tense
 
 1. conversion d'une image PIL (ou d'un tableau NumPy) en tenseur,
 2. passage de $$(H, W, C)$$ à $$(C, H, W)$$,
-3. conversion en ``float32`` et division par 255 : les valeurs passent de [0, 255] à [0, 1].
+3. conversion en ``float32`` et division par 255 : les valeurs passent de [0, 255] à [0, 1] (pour une image PIL ou un tableau ``uint8`` ; un tableau déjà en ``float`` n'est pas divisé).
 
 .. slide::
 
@@ -365,7 +382,8 @@ Pour **afficher** un tenseur PyTorch avec Matplotlib, il faut revenir au format 
 +------------------------------------+-------------+-------------+-------------+
 | ``plt.imread('x.jpg')``            | (H, W, C)   | uint8       | [0, 255]    |
 +------------------------------------+-------------+-------------+-------------+
-| ``plt.imread('x.png')``            | (H, W, C)   | float32     | [0, 1]      |
+| ``plt.imread('x.png')``            | (H, W) ou   | float32     | [0, 1]      |
+|                                    | (H, W, C)   |             |             |
 +------------------------------------+-------------+-------------+-------------+
 | ``read_image('x.jpg')``            | (C, H, W)   | uint8       | [0, 255]    |
 +------------------------------------+-------------+-------------+-------------+
@@ -414,7 +432,7 @@ Dans une image, l'origine est le pixel **en haut à gauche**. L'axe des $$x$$ (c
 3.2. Rappels sur le slicing
 ~~~~~~~~~~~~~~~~~~~
 
-Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``. Mais c'est long à écrire et surtout **très lent**. On utilise plutôt le **slicing**, qui permet d'extraire une sous-partie d'un tableau NumPy ou d'un tenseur PyTorch avec la syntaxe ``debut:fin:pas`` :
+Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``. Mais c'est long à écrire et surtout **très lent**. On utilise plutôt le **slicing**, qui permet d'extraire une sous-partie d'un tableau NumPy ou d'un tenseur PyTorch avec la syntaxe ``debut:fin:pas`` (en PyTorch, le pas doit être positif) :
 
 - ``debut`` : indice de début (**inclus**), 0 par défaut,
 - ``fin`` : indice de fin (**exclu**), la fin du tableau par défaut,
@@ -427,7 +445,7 @@ Pour manipuler une partie d'une image, on pourrait utiliser des boucles ``for``.
    print(seq[1:6:2])   # [1 3 5]    -> avec un pas de 2
    print(seq[:3])      # [0 1 2]    -> du début jusqu'à l'indice 3 (exclu)
    print(seq[-2:])     # [4 5]      -> les 2 derniers éléments
-   print(seq[::-1])    # [5 4 3 2 1 0] -> un pas de -1 inverse l'ordre
+   print(seq[::-1])    # [5 4 3 2 1 0] -> un pas de -1 inverse l'ordre (NumPy seulement : interdit sur un tenseur PyTorch)
 
 Pour un tableau à plusieurs dimensions, on sépare les dimensions par une virgule. Le caractère ``:`` seul signifie « tout prendre » :
 
@@ -496,7 +514,7 @@ Pour visualiser le résultat, on affiche les 6 images dans une même figure avec
 
 .. warning::
 
-   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``.
+   ⚠️ **En PyTorch, l'ordre des dimensions est** $$(C, H, W)$$ : le même recadrage s'écrit ``img_t[:, 95:205, 405:520]`` et le canal rouge s'écrit ``img_t[0]`` (équivalent à ``img_t[0, :, :]``). Pour un batch $$(N, C, H, W)$$, on ajoute une dimension devant : ``batch[:, :, 95:205, 405:520]``. Un pas négatif (``[::-1]``) est interdit sur un tenseur PyTorch : pour retourner une image, utilisez ``img_t.flip(dims=[2])`` (la dimension 2 est la largeur $$W$$ dans $$(C, H, W)$$).
 
 .. warning::
 

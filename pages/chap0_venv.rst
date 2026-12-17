@@ -21,7 +21,7 @@ Chapitre 0 (sans uv) — Installation avec venv et pip
    - Créer un environnement virtuel Python.
    - Installer PyTorch et les bibliothèques associées.
    - Vérifier l'installation de PyTorch.
-   - Installer Jupyter Notebook (optionnel mais recommandé).   
+   - Installer Jupyter Notebook (requis dès le chapitre 1).   
 
 .. slide::
 
@@ -51,14 +51,7 @@ C’est une pratique essentielle pour tous les projets en Machine Learning.
 1.2. Tester si ``venv`` est disponible
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Le module ``venv``, inclus normalement avec Python 3, permet de créer un environnement virtuel. Avant de l’utiliser, vous pouvez vérifier s’il est installé en tapant la commande suivante dans votre terminal : 
-
-.. code-block:: bash
-
-   python3 -m venv --help
-
-- Si l’aide s’affiche, le module est disponible.
-- Sinon, vous verrez une erreur indiquant que ``venv`` est introuvable. Dans ce cas, installez-le avec :
+Le module ``venv``, inclus normalement avec Python 3, permet de créer un environnement virtuel. Sous Ubuntu, il faut parfois installer en plus le paquet ``python3-venv`` : si la création de l'environnement (section suivante) affiche « ensurepip is not available », installez-le avec :
 
 .. code-block:: bash
 
@@ -69,13 +62,6 @@ Le module ``venv``, inclus normalement avec Python 3, permet de créer un enviro
 1.3. Créer l’environnement
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour créer un environnement virtuel, vous pouvez utiliser la commande suivante dans votre terminal :
-
-.. code-block:: bash
-
-   python -m venv nom_de_l_environnement --system-site-packages
-où ``nom_de_l_environnement`` est le nom que vous souhaitez donner à votre environnement virtuel et ``--system-site-packages`` permet d'accéder aux paquets installés sur votre système global (utile pour réutiliser des bibliothèques déjà installées comme ``numpy`` ou ``matplotlib``).
-
 Placez-vous dans le dossier de travail de votre projet (par exemple ``cours_dl/``), puis créez un environnement virtuel avec :
 
 .. code-block:: bash
@@ -83,6 +69,8 @@ Placez-vous dans le dossier de travail de votre projet (par exemple ``cours_dl/`
    python3 -m venv nom_de_l_environnement
 
 Cela crée un sous-dossier nommé ``nom_de_l_environnement`` contenant une version isolée de Python. Par exemple, si vous nommez votre environnement ``env_dl``, vous aurez un dossier ``env_dl`` dans votre répertoire de travail.
+
+💡 Variante : ``python3 -m venv nom_de_l_environnement --system-site-packages`` donne aussi accès aux paquets installés sur le système (utile pour réutiliser ``numpy`` ou ``matplotlib``). Choisissez dès la création : recréer l'environnement sous le même nom sans l'option la désactive.
 
 .. slide::
 
@@ -126,7 +114,7 @@ Une fois l’environnement virtuel activé, vous pouvez installer PyTorch et les
 
    - Un **CPU** (processeur classique) exécute bien des calculs généraux, mais il est limité pour des calculs massifs.  
    - Un **GPU** (Graphics Processing Unit), initialement conçu pour l’affichage graphique, est capable de réaliser **des milliers de calculs en parallèle** → idéal pour l’entraînement des réseaux de neurones.  
-   - **CUDA** est une bibliothèque développée par NVIDIA qui permet à PyTorch de communiquer avec le GPU pour accélérer les calculs.  
+   - **CUDA** est la plateforme de calcul GPU de NVIDIA (pilote et bibliothèques) qui permet à PyTorch de communiquer avec le GPU pour accélérer les calculs.  
 
    👉 Pas d’inquiétude si vous n’avez pas de GPU : PyTorch fonctionne aussi très bien sur CPU, simplement plus lentement.
 
@@ -136,7 +124,7 @@ Une fois l’environnement virtuel activé, vous pouvez installer PyTorch et les
 2.1. Choisir la version de PyTorch
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-PyTorch propose différentes versions adaptées à divers systèmes d'exploitation et configurations matérielles (CPU, GPU). Dans ce cours, nous utiliserons la version de PyTorch compatible par défaut avec GPU. Cependant, cette version fonctionnera sur toutes les machines (avec ou sans GPU).
+PyTorch propose différentes versions adaptées à divers systèmes d'exploitation et configurations matérielles (CPU, GPU). Dans ce cours, nous utiliserons la version de PyTorch compatible par défaut avec GPU. Sous Linux, cette version fonctionne sur toutes les machines (avec ou sans GPU). Sous Windows, la version installée par défaut est la version CPU seule : pour utiliser le GPU, passez par l'index ``cuXXX`` de pytorch.org (voir « Supprimer et réinstaller PyTorch avec la bonne version CUDA »).
 
 Dans le terminal (dans lequel l'environnement virtuel est activé), tapez :
 
@@ -176,7 +164,7 @@ Vous pouvez maintenant tester l’installation de PyTorch avec ce petit script P
    print("CUDA disponible ?  :", torch.cuda.is_available())
 
 - Si l'import fonctionne sans erreur, PyTorch est installé correctement.
-- Si ``torch.cuda.is_available()`` renvoie ``False``, cela signifie que votre machine n’a pas de GPU compatible CUDA ou qu'elle n'a probablement pas accès au GPU car les pilotes CUDA/cuDNN ne sont pas correctement installés.
+- Si ``torch.cuda.is_available()`` renvoie ``False``, il y a trois causes possibles : la machine n'a pas de GPU NVIDIA, le pilote NVIDIA n'est pas installé, ou la version de PyTorch installée est la version CPU seule (dans ce cas, ``torch.version.cuda`` vaut ``None``).
 
 Vous pouvez toujours utiliser PyTorch sur CPU, mais le temps d'entraînement sera plus long notamment pour les modèles complexes.
 
@@ -184,7 +172,7 @@ Vous pouvez toujours utiliser PyTorch sur CPU, mais le temps d'entraînement ser
 2.4. Installer les pilotes NVIDIA et CUDA
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour utiliser PyTorch avec un GPU, il ne suffit pas d’installer la bibliothèque ``torch``. Votre système doit aussi disposer des pilotes NVIDIA et de CUDA/cuDNN qui permettent à PyTorch de dialoguer avec la carte graphique.
+Pour utiliser PyTorch avec un GPU, il ne suffit pas d’installer la bibliothèque ``torch``. Votre système doit aussi disposer du pilote NVIDIA, qui permet à PyTorch de dialoguer avec la carte graphique. Les bibliothèques CUDA et cuDNN sont fournies avec PyTorch.
 
 .. note::
 
@@ -215,7 +203,6 @@ Mettez d’abord à jour la liste des paquets, puis installez les pilotes recomm
 
    sudo apt update
    sudo apt install nvidia-driver-Numero_de_version
-   sudo apt install nvidia-cuda-toolkit
 
 (Le numéro de version peut varier selon votre GPU. Vous pouvez vérifier la version conseillée en tapant ``ubuntu-drivers devices`` dans un terminal. Il sera marqué "recommended" devant le pilote recommandé.)
 
@@ -225,7 +212,7 @@ Mettez d’abord à jour la liste des paquets, puis installez les pilotes recomm
 2.4.3. Installer CUDA et cuDNN
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans la plupart des cas, PyTorch télécharge automatiquement les bons binaires CUDA/cuDNN avec la commande  ``pip install torch ...``.  
+Sous Linux, PyTorch télécharge automatiquement les bons binaires CUDA/cuDNN avec la commande ``pip install torch ...`` (sous Windows, passez par l'index ``cuXXX`` de pytorch.org).  
 Il n’est donc **pas obligatoire** d’installer CUDA séparément.
 
 Cependant, si vous souhaitez installer CUDA manuellement (option avancée qu'il vaut mieux éviter), vous pouvez télécharger l’installateur depuis : `https://developer.nvidia.com/cuda-downloads <https://developer.nvidia.com/cuda-downloads>`_
@@ -270,12 +257,12 @@ Pour cela, utilisez la commande suivante :
 
    nvidia-smi
 
-- Dans le tableau affiché, repérez la colonne **CUDA Version**.  
-- Par exemple, si elle indique par exemple ``11.8``, vous devrez installer PyTorch avec ``cu118`` :
+- En haut du tableau affiché, **CUDA Version** indique la version **maximale** de CUDA que votre pilote accepte : ce n'est pas une valeur à recopier.  
+- Choisissez sur le sélecteur de `pytorch.org <https://pytorch.org/get-started/locally/>`_ la variante ``cuXXX`` la plus récente qui reste inférieure ou égale à cette valeur. Par exemple, si l'en-tête indique ``12.8``, vous pouvez installer PyTorch avec ``cu128`` :
 
 .. code-block:: bash
 
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 
 Une fois l’installation terminée, relancez Python et vérifiez :
 
@@ -288,8 +275,8 @@ Une fois l’installation terminée, relancez Python et vérifiez :
 Si ``torch.cuda.is_available()`` renvoie ``True``, PyTorch est prêt à utiliser le GPU.
 
 .. slide::
-2.4.6. Erreur ``CUDA_VISIBLE_DEVICES``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2.4.6. Erreur CUDA après une mise en veille
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Si vous obtenez l'erreur suivante ``"CUDA initialization: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero., etc."`` après une mise en veille, il faut taper dans un terminal les commandes suivantes pour résoudre le problème : 
 
@@ -325,7 +312,7 @@ Vous verrez une interface en temps réel indiquant :
 
 
 .. slide::
-📖 3. Installer Jupyter Notebook (optionnel mais recommandé)
+📖 3. Installer Jupyter Notebook (requis dès le chapitre 1)
 ----------------------
 
 Pour coder les TPs, vous pouvez utiliser VSCode ou Jupyter Notebook.  Jupyter Notebook est un environnement interactif très utilisé en Python, idéal pour le deep learning. Il permet d’exécuter du code par blocs, de visualiser les résultats immédiatement et de documenter le travail dans le même fichier.
@@ -384,7 +371,7 @@ Pour démarrer Jupyter Notebook dans le dossier courant, assurez-vous d'avoir ac
 3.3. Vérification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour vérifier que Jupyter utilise bien votre virtualenv avec PyTorch installé, créez une cellule et tapez :
+Pour vérifier que Jupyter utilise bien votre environnement virtuel avec PyTorch installé, créez une cellule et tapez :
 
 .. code-block:: python
 

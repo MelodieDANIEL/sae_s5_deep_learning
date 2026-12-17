@@ -110,7 +110,7 @@ Dans cet exercice, vous allez entraîner un modèle de classification binaire su
 
 **Objectif :**
 
-    - Séparer les données en deux ensembles, pour l'entraînement et pour la validation
+    - Séparer les données en deux ensembles, pour l'entraînement et pour la validation. Avec seulement 569 tumeurs, on se passe ici de jeu de test : les métriques mesurées sur la validation, qui sert aussi à choisir le meilleur modèle, sont donc un peu optimistes (chapitre 2, section 7.3). En pratique, on les mesurerait sur un jeu de test.
     - Garder le meilleur modèle
     - Calculer et interpréter les métriques de classification
 
@@ -182,7 +182,7 @@ On charge les données et on les découpe en deux ensembles :
 **Astuce :**
 .. spoiler::
     .. discoverList::
-        1. La standardisation est présentée au chapitre 2 (section 4) : ``X_train.mean(dim=0)`` donne la moyenne de chaque colonne
+        1. La standardisation est présentée au chapitre 2 (section 5) : ``X_train.mean(dim=0)`` donne la moyenne de chaque colonne
         2. La boucle d'entraînement avec validation est celle de la section 3.2 du cours, et le calcul de l'exactitude se trouve à la section 6.2
         3. Pour sauvegarder les poids du modèle : ``torch.save(model.state_dict(), 'best_model.pth')``. Pour les recharger : ``model.load_state_dict(torch.load('best_model.pth'))``
         4. Pour compter les vrais positifs : ``((predicted == 1) & (y_val == 1)).sum().item()``. Le principe est le même pour les trois autres cas
@@ -331,7 +331,7 @@ L'exactitude du meilleur modèle sur le jeu de validation est proche de :
 
 - 97.41 % avec un learning rate de 0.001
 - 91.85 % avec un learning rate de 0.0001
-- 64.81 % avec un learning rate de 0.1
+- 68.89 % avec un learning rate de 0.1
 
 Avec un learning rate de 0.001, la matrice de confusion est similaire à celle-ci :
 

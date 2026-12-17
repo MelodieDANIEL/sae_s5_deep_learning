@@ -16,6 +16,7 @@ Chapitre 3 — Boucle d'apprentissage complète et classification
    - Organiser vos données avec ``Dataset`` et ``DataLoader``.
    - Séparer les données en ensembles d'entraînement, de validation et de test.
    - Écrire une boucle d'apprentissage complète avec PyTorch.
+   - Sauvegarder et recharger les poids d'un modèle.
    - Définir un problème de classification et adapter la sortie du modèle.
    - Évaluer les performances d'un modèle de classification.
 
@@ -28,7 +29,7 @@ Au chapitre 2, vous avez entraîné un MLP sur 6 points. Avec si peu de données
 
 L'idée est de découper les données en petits paquets, les **mini-batchs**, et de mettre à jour les paramètres du modèle après chaque paquet.
 
-🧠 **Rappel** (chapitre 2, section 3.1) : une **itération** est une mise à jour des paramètres, et une **epoch** est un passage complet sur toutes les données.
+🧠 **Rappel** (chapitre 2, section 3.1) : une **epoch** est un passage complet sur toutes les données. Dans ce chapitre, on appelle **itération** une mise à jour des paramètres : avec des mini-batchs, il y a plusieurs itérations par epoch.
 
 .. slide::
 
@@ -66,7 +67,7 @@ Sur combien de données faut-il calculer la loss avant de mettre à jour les par
 1.3. La dimension du batch dans PyTorch
 ~~~~~~~~~~~~~~~~~~~
 
-Dans PyTorch, la **première dimension** d'un tenseur d'entrée est toujours celle du batch. Une couche traite toutes les données du batch en même temps :
+Dans PyTorch, la **première dimension** d'un tenseur d'entrée est, par convention, celle du batch (une couche ``nn.Linear`` accepte aussi une donnée seule, sans dimension de batch, mais la plupart des autres couches l'exigent). Une couche traite toutes les données du batch en même temps :
 
 .. code-block:: python
 
@@ -179,7 +180,7 @@ Pour tester cette classe, on crée d'abord trois petits fichiers de données ave
 
 ``transform`` est une fonction appliquée à la donnée dans ``__getitem__``, donc **à chaque chargement**. Elle a deux rôles :
 
-1. **Le prétraitement**, pour toutes les données : par exemple standardiser les valeurs (chapitre 2, section 4).
+1. **Le prétraitement**, pour toutes les données : par exemple standardiser les valeurs (chapitre 2, section 5).
 2. **L'augmentation de données**, uniquement pour l'entraînement : modifier chaque donnée au hasard, pour que le modèle voie des versions un peu différentes à chaque epoch. Le modèle apprend ainsi à ne pas dépendre de petites variations, et il généralise mieux.
 
 📌 Voici seulement un premier aperçu, avec un exemple très simple. Les transformations seront étudiées en détail au chapitre 4 (section 5), où vous les appliquerez à des images.
@@ -240,23 +241,11 @@ Le ``DataLoader`` prend un ``Dataset`` et fournit les batchs : il découpe et m�
 3.1. Séparer les données en train, validation et test
 ~~~~~~~~~~~~~~~~~~~
 
-Le but d'un modèle n'est pas de retenir par cœur les exemples qu'il a vus, mais de **généraliser** : bien prédire sur des données nouvelles. Par exemple, un modèle de voiture autonome entraîné à reconnaître des piétons en ville et en été doit aussi les reconnaître en hiver, de nuit ou dans une autre ville. On distingue les données *in distribution*, semblables aux données d'entraînement, des données *out of distribution*, différentes de tout ce que le modèle a vu.
-
-Pour vérifier qu'un modèle généralise, on découpe les données en trois ensembles indépendants :
-
-1. **Train** (70-80 %) : pour entraîner le modèle (calcul du gradient et mise à jour des poids).
-2. **Validation** (10-15 %) : pour évaluer le modèle à la fin de chaque epoch, sans mettre à jour les poids. Elle sert à détecter le surapprentissage (*overfitting*, voir l'exercice 3 du chapitre 2), à choisir les hyperparamètres (nombre de couches, learning rate…), à décider quand arrêter l'entraînement et à garder le meilleur modèle.
-3. **Test** (10-15 %) : pour mesurer une seule fois, à la fin, les performances finales sur des données jamais vues.
-
-.. slide::
+Le chapitre 2 (section 7.3) explique pourquoi on découpe les données en trois ensembles indépendants : **train** pour entraîner, **validation** pour évaluer à chaque epoch et choisir le modèle, **test** pour mesurer une seule fois les performances finales.
 
 .. warning::
 
-   ⚠️ **Ne jamais utiliser le test pendant l'entraînement**, ni pour choisir entre plusieurs modèles (ce choix se fait sur la validation) : sinon, ses résultats sont trop optimistes (fuite de données, *data leakage*).
-
    ⚠️ **Pas d'augmentation pour la validation et le test** : on veut évaluer le modèle sur les vraies données, pas sur des versions modifiées artificiellement.
-
-   ⚠️ **Standardisation** : la moyenne et l'écart-type se calculent **sur le train uniquement**, puis on applique ces mêmes valeurs à la validation et au test.
 
 ``random_split`` découpe un dataset au hasard, selon des proportions :
 
@@ -289,7 +278,7 @@ Pour vérifier qu'un modèle généralise, on découpe les données en trois ens
 Certaines couches ne se comportent pas de la même façon pendant l'entraînement et pendant l'évaluation. C'est le cas du *dropout* : pendant l'entraînement, il « éteint » au hasard une partie des neurones pour limiter le surapprentissage ; pendant l'évaluation, il ne fait rien. On indique donc au modèle dans quel mode il est :
 
 - ``model.train()`` avant la phase d'entraînement ;
-- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 12.3) : comme les poids ne sont pas mis à jour, il est inutile de calculer les gradients, et on économise du temps et de la mémoire.
+- ``model.eval()`` avant la validation et le test, avec ``torch.no_grad()`` (chapitre 1, section 8.2) : comme les poids ne sont pas mis à jour, il est inutile de calculer les gradients, et on économise du temps et de la mémoire.
 
 .. slide::
 
@@ -303,7 +292,7 @@ Nous avons maintenant tous les éléments d'une boucle d'entraînement complète
    :width: 100%
    :alt: Schéma d'une boucle d'entraînement complète.
 
-   **Figure 1** : Schéma d'une boucle d'entraînement complète.
+   **Figure 1** : Schéma d'une boucle d'entraînement complète. Dans le code ci-dessous, ``torch.Dataset`` est ``torch.utils.data.Dataset`` (ici ``TensorDataset``), ``train_size, val_size`` correspondent à ``proportions``, ``train, val`` à ``train_dataset, val_dataset``, ``batch_train, batch_val`` aux batchs ``x_batch, y_batch``, ``max_epochs`` à ``num_epochs``, et l'objet ``loss`` de la figure à ``criterion``.
 
 .. slide::
 
@@ -386,11 +375,56 @@ Vient ensuite la boucle d'entraînement. À chaque epoch, on enchaîne une phase
    test_loss /= len(test_loader)
    print(f"Test Loss: {test_loss:.4f}")  # environ 0.01 = 0.1², le carré du bruit
 
-💡 Quel modèle garder à la fin ? Celui de l'epoch qui a la plus petite loss de **validation** : vous verrez au chapitre 5 (section 5) comment sauvegarder ses poids. On peut aussi arrêter l'entraînement dès que la loss de validation ne baisse plus : c'est l'early stopping, vu au chapitre 2 (section 7.3).
+💡 Quel modèle garder à la fin ? Celui de l'epoch qui a la plus petite loss de **validation** : la section 3.3 montre comment sauvegarder ses poids. On peut aussi arrêter l'entraînement dès que la loss de validation ne baisse plus : c'est l'early stopping, vu au chapitre 2 (section 7.4).
 
 .. slide::
 
-3.3. La validation croisée
+3.3. Sauvegarder et charger les poids d'un modèle
+~~~~~~~~~~~~~~~~~~~
+
+Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour pouvoir le réutiliser plus tard sans tout ré-entraîner. Pour garder le meilleur modèle, on sauvegarde ses poids à chaque fois que la loss de validation atteint un nouveau minimum.
+
+.. code-block:: python
+
+   # Dans la boucle de la section 3.2, après la validation : garder le meilleur modèle
+   # if val_loss < best_val_loss:
+   #     best_val_loss = val_loss
+   #     torch.save(model.state_dict(), 'meilleur_modele.pth')
+
+   # Sauvegarder les poids après l'entraînement
+   torch.save(model.state_dict(), 'poids.pth')
+
+   # Plus tard : recréer le modèle, puis charger les poids
+   model = nn.Sequential(nn.Linear(1, 16), nn.ReLU(), nn.Linear(16, 1))  # même architecture qu'en 3.2
+   model.load_state_dict(torch.load('poids.pth'))
+   model.eval()    # mode évaluation
+
+``model.state_dict()`` contient tous les poids du modèle. Pour les recharger, il faut recréer un modèle avec exactement les mêmes couches.
+
+.. slide::
+3.4. Reprendre un entraînement
+~~~~~~~~~~~~~~~~~~~
+
+Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'epoch, dans un dictionnaire :
+
+.. code-block:: python
+
+   # Sauvegarder (par exemple à la fin de chaque epoch)
+   torch.save({
+       'epoch': epoch,
+       'model_state_dict': model.state_dict(),
+       'optimizer_state_dict': optimizer.state_dict(),
+   }, 'checkpoint.pth')
+
+   # Reprendre l'entraînement
+   checkpoint = torch.load('checkpoint.pth')
+   model.load_state_dict(checkpoint['model_state_dict'])
+   optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
+   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'epoch suivante
+
+.. slide::
+
+3.5. La validation croisée
 ~~~~~~~~~~~~~~~~~~~
 
 Le découpage unique en train, validation et test de la section 3.1 s'appelle la validation **Hold-Out**. En Machine Learning, avec de petits modèles et peu de données, on utilise aussi la **validation croisée** (*cross-validation*) : on entraîne et on évalue le modèle plusieurs fois, sur des découpages différents.
@@ -408,7 +442,7 @@ En Deep Learning, ces méthodes sont rarement utilisées : elles demandent d'ent
 
 Jusqu'à présent, nos modèles prédisaient un nombre : c'est la **régression** (chapitre 1, section 15), où l'on cherche une courbe qui passe au plus près des points. Mais comment reconnaître un chien, un oiseau ou un chat sur une photo ? La réponse n'est plus un nombre, mais une catégorie, que l'on appelle une **classe**. C'est un problème de **classification** : on cherche la ou les frontières qui séparent les classes.
 
-Le modèle ne donne pas directement une classe, mais une **probabilité pour chaque classe**. Par exemple, avec deux classes, il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
+Le modèle ne donne pas directement une classe, mais un **score pour chaque classe**, que l'on transforme en **probabilité** (section 5.3). Par exemple, avec deux classes, il peut prédire 0.8 pour la classe 1 et 0.2 pour la classe 0. On applique ensuite un **seuil** (souvent 0.5) : si la probabilité de la classe 1 dépasse 0.5, la donnée est classée dans la classe 1, sinon dans la classe 0.
 
 On distingue :
 
@@ -432,7 +466,7 @@ Une première idée serait de numéroter les classes (A : 0, B : 1, C : 2) et de
 5.2. Le One-Hot Encoding
 ~~~~~~~~~~~~~~~~~~~
 
-Le **One-Hot Encoding** représente chaque classe par un vecteur qui a une case par classe : 1 dans la case de la classe, 0 partout ailleurs. Par exemple, avec les classes « Chien », « Oiseau » et « Chat », un chien devient [1, 0, 0], un oiseau [0, 1, 0] et un chat [0, 0, 1] (Figure 2).
+Pour calculer la loss, on compare la prédiction à un vecteur **One-Hot** ; mais les étiquettes que l'on donne à PyTorch restent des numéros de classe (section 6.1), la conversion est faite pour nous. Le **One-Hot Encoding** représente chaque classe par un vecteur qui a une case par classe : 1 dans la case de la classe, 0 partout ailleurs. Par exemple, avec les classes « Chien », « Oiseau » et « Chat », un chien devient [1, 0, 0], un oiseau [0, 1, 0] et un chat [0, 0, 1] (Figure 2).
 
 .. figure:: images/one_hot.png
    :align: center
@@ -565,7 +599,7 @@ Entre les deux, chaque couche transforme les valeurs qu'elle reçoit. Par exempl
 
 En classification, on distingue deux types de mesures :
 
-- la **fonction de perte** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 11) ;
+- la **fonction de perte** (loss), utilisée pour l'entraînement : elle doit être dérivable, pour calculer les gradients par rétropropagation (chapitre 1, section 7) ;
 - les **métriques d'évaluation** (exactitude, précision…), utilisées pour juger le modèle : elles reposent souvent sur des seuils (par exemple « probabilité > 0.5 »), qui ne sont pas dérivables, mais elles sont plus faciles à interpréter.
 
 6.1. La fonction de perte : l'entropie croisée
@@ -606,7 +640,7 @@ En PyTorch, ``nn.CrossEntropyLoss`` applique le softmax aux logits puis calcule 
    # environ 1.1 au départ : -log(1/3) ≈ 1.1 quand les 3 classes sont équiprobables
    print(loss.item())
 
-⚠️ Les labels sont donnés sous forme de **numéros de classe** (entiers), et non de vecteurs One-Hot : ``nn.CrossEntropyLoss`` fait la conversion elle-même.
+⚠️ Les labels sont donnés sous forme de **numéros de classe**, des entiers de type ``int64`` (``torch.long``) : ``nn.CrossEntropyLoss`` fait la conversion en One-Hot elle-même. Avec des entiers ``int32``, elle lève une erreur. (Elle accepte aussi des probabilités en ``float``, mais les numéros de classe sont la forme recommandée.)
 
 .. slide::
 
@@ -671,26 +705,64 @@ Les principales métriques se calculent à partir de ces 4 cas (Figure 5) :
 
 **Calculer l'exactitude pendant la validation**
 
-La classe prédite est celle qui a le plus grand score. On l'obtient avec ``torch.max`` sur la dimension des classes, puis on compte les bonnes prédictions. Dans la boucle de la section 3.2, la phase de validation devient :
+La classe prédite est celle qui a le plus grand score. On l'obtient avec ``torch.max`` sur la dimension des classes, puis on compte les bonnes prédictions. Voici une boucle complète de classification à 3 classes. Par rapport à la régression de la section 3.2, seuls changent la sortie du modèle (un score par classe), la fonction de perte, la forme des cibles (des numéros de classe, sans ``unsqueeze``) et le calcul de l'exactitude :
 
 .. code-block:: python
 
-   model.eval()
-   val_loss = 0.0
-   correct = 0  # nombre de bonnes prédictions
-   total = 0    # nombre de données vues
-   with torch.no_grad():
-       for x_batch, y_batch in val_loader:
-           outputs = model(x_batch)  # [batch, num_classes]
+   import torch
+   import torch.nn as nn
+   import torch.optim as optim
+   from torch.utils.data import TensorDataset, DataLoader, random_split
+
+   torch.manual_seed(0)
+
+   # Données : 3 classes, 600 points en 2D répartis en trois nuages
+   centres = torch.tensor([[0., 0.], [3., 0.], [0., 3.]])
+   y = torch.randint(0, 3, (600,))      # numéros de classe (int64), forme [600] : pas de unsqueeze
+   X = centres[y] + 0.8 * torch.randn(600, 2)
+   dataset = TensorDataset(X, y)
+   train_dataset, val_dataset = random_split(
+       dataset, [0.8, 0.2], generator=torch.Generator().manual_seed(42))
+   train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+   val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
+
+   # Modèle : une sortie (un score) par classe
+   model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 3))
+   criterion = nn.CrossEntropyLoss()
+   optimizer = optim.Adam(model.parameters(), lr=0.01)
+
+   num_epochs = 10
+   for epoch in range(num_epochs):
+       # PHASE D'ENTRAÎNEMENT
+       model.train()
+       for x_batch, y_batch in train_loader:
+           outputs = model(x_batch)             # [batch, 3]
            loss = criterion(outputs, y_batch)
-           val_loss += loss.item()
-           # torch.max renvoie le score maximal et sa position sur la dimension 1
-           # (les classes) : la position est la classe prédite (score inutile : _)
-           _, predicted = torch.max(outputs, 1)
-           total += y_batch.size(0)  # taille du batch
-           correct += (predicted == y_batch).sum().item()
-   val_loss /= len(val_loader)
-   val_acc = 100 * correct / total  # exactitude en %
+           optimizer.zero_grad()
+           loss.backward()
+           optimizer.step()
+
+       # PHASE DE VALIDATION : loss et exactitude
+       model.eval()
+       val_loss = 0.0
+       correct = 0  # nombre de bonnes prédictions
+       total = 0    # nombre de données vues
+       with torch.no_grad():
+           for x_batch, y_batch in val_loader:
+               outputs = model(x_batch)
+               loss = criterion(outputs, y_batch)
+               val_loss += loss.item()
+               # torch.max renvoie le score maximal et sa position sur la dimension 1
+               # (les classes) : la position est la classe prédite (score inutile : _)
+               _, predicted = torch.max(outputs, 1)
+               total += y_batch.size(0)  # taille du batch
+               correct += (predicted == y_batch).sum().item()
+       val_loss /= len(val_loader)
+       val_acc = 100 * correct / total  # exactitude en %
+       print(f"Epoch {epoch+1}/{num_epochs} - Val Loss: {val_loss:.4f}"
+             f" - Val Acc: {val_acc:.1f} %")
+
+L'exactitude de validation passe d'environ 78 % à la première epoch à environ 98 % à la dixième.
 
 .. slide::
 
@@ -721,7 +793,7 @@ Chaque ligne correspond à une classe réelle (vérité terrain) et chaque colon
 
 Un réseau de classification se découpe souvent en deux parties : des couches qui **transforment la donnée** pour en garder les informations utiles, puis des couches finales qui **calculent un score par classe**. À la sortie de la première partie, juste avant les couches finales, chaque donnée est représentée par une liste de valeurs calculées par le réseau, et les classes sont en général bien séparées.
 
-Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). Ces algorithmes conservent les distances, jusqu'à une certaine limite : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
+Pour visualiser ces valeurs, souvent très nombreuses, on les projette en 2D avec un algorithme de réduction de dimension comme **t-SNE** (*t-Distributed Stochastic Neighbor Embedding*), **UMAP** (*Uniform Manifold Approximation and Projection*) ou **PCA** (*Principal Component Analysis*). t-SNE et UMAP conservent surtout les **voisinages** : deux données proches en 2D ont en général des valeurs proches à la sortie de ces couches. Seules ces proximités locales s'interprètent : les distances entre groupes et la taille des groupes n'ont pas de sens. La PCA, elle, garde les directions où les valeurs varient le plus, et peut superposer en 2D des points éloignés. On voit ainsi quelles données le modèle considère comme semblables. Idéalement, les données d'une même classe forment un groupe.
 
 .. slide::
 
@@ -749,6 +821,20 @@ Solutions courantes :
 
 .. slide::
 
+🏋️ Travaux Pratiques 3
+--------------------
+
+.. toctree::
+
+    TP_chap3
+
+.. slide::
+
+📚 Pour aller plus loin
+----------------------
+
+.. slide::
+
 📖 7. Classification avancée
 ----------------------
 
@@ -757,8 +843,10 @@ Solutions courantes :
 
 En classification **multi-label**, une donnée peut appartenir à plusieurs classes à la fois : par exemple, une image peut contenir un chat **et** un chien. Pour $$K$$ classes, deux approches sont possibles :
 
-- **Une sortie binaire par classe** : pour chaque classe, le modèle prédit deux valeurs (appartient / n'appartient pas), soit une sortie de taille $$(K, 2)$$, et on applique le softmax sur chaque paire. C'est simple, mais chaque classe est prédite séparément, sans tenir compte des liens entre les classes.
-- **Une seule sortie de taille** $$K$$, une valeur par classe : on applique une **sigmoïde** (chapitre 2, section 2.1), et non un softmax, à chaque valeur, pour obtenir des probabilités indépendantes. Chaque classe dont la probabilité dépasse un seuil (par exemple 0.5) est prédite. Le modèle peut ainsi apprendre des combinaisons de classes.
+- **Une sortie binaire par classe** : pour chaque classe, le modèle prédit deux valeurs (appartient / n'appartient pas), soit une sortie de taille $$(K, 2)$$, et on applique le softmax sur chaque paire.
+- **Une seule sortie de taille** $$K$$, une valeur par classe : on applique une **sigmoïde** (chapitre 2, section 2.1), et non un softmax, à chaque valeur, pour obtenir une probabilité par classe. Chaque classe dont la probabilité dépasse un seuil (par exemple 0.5) est prédite. La fonction de perte est alors ``nn.BCEWithLogitsLoss``, qui applique elle-même la sigmoïde.
+
+Les deux approches font le même calcul (le softmax de deux scores est la sigmoïde de leur différence) ; la seconde est plus courante car plus simple. Dans les deux cas, les couches cachées sont partagées par toutes les classes, ce qui permet au modèle d'apprendre des liens entre elles.
 
 .. math::
 
@@ -774,14 +862,5 @@ où $$z_i$$ est le score brut (*logit*) de la classe $$i$$.
 En classification **hiérarchique**, les classes sont organisées en arbre : une image est d'abord un « animal », puis un « mammifère », puis un « chien ». Trois approches sont possibles :
 
 - **Une sortie multi-niveau** : une seule couche de sortie de taille $$K_1 + K_2 + ... + K_n$$, où $$K_i$$ est le nombre de classes du niveau $$i$$. On applique un softmax séparément sur la partie de chaque niveau, puis on choisit la classe la plus probable à chaque niveau.
-- **Plusieurs sorties**, une par niveau : c'est plus simple à mettre en œuvre, mais les liens entre les niveaux ne sont pas pris en compte.
-- **Un modèle par niveau** : un modèle « animal / non-animal », puis, pour les animaux, un modèle « mammifère / non-mammifère », et ainsi de suite. Cette approche respecte les liens entre les classes, mais elle est plus complexe à mettre en œuvre.
-
-.. slide::
-
-🏋️ Travaux Pratiques 3
---------------------
-
-.. toctree::
-
-    TP_chap3
+- **Plusieurs sorties**, une par niveau : c'est le même calcul que la sortie multi-niveau, écrit autrement.
+- **Un modèle par niveau** : un modèle « animal / non-animal », puis, pour les animaux, un modèle « mammifère / non-mammifère », et ainsi de suite. Cette approche impose la hiérarchie (on ne cherche la race que pour un chien), mais elle demande plusieurs modèles.
