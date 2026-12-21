@@ -480,7 +480,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Résultat attendu :** avec ``NUMERO = 0``
 
 - Niveau 1 : erreur moyenne de moins d'un pixel, score de 100 %
-- Niveau 2 : erreur moyenne d'environ 98 pixels, score de 33 %
+- Niveau 2 : erreur moyenne d'environ 113 pixels, score d'environ 23 %
 
 .. slide::
 
@@ -534,7 +534,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 
 **Résultat attendu :** avec ``NUMERO = 0``, 15 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
 
-- Accuracy d'environ 90 % sur le test set
+- Accuracy d'environ 88 % sur le test set
 - Score de plus de 90 % au niveau 1, et entre 10 et 15 % au niveau 2. Ces scores changent de quelques points à chaque entraînement
 
 .. slide::
@@ -578,8 +578,8 @@ Votre CNN échoue au niveau 2, car il n'a jamais vu ces images. Que se passe-t-i
 
 **Résultat attendu de la partie B :** avec ``NUMERO = 0`` et les mêmes réglages que dans la partie A
 
-- Accuracy d'environ 89 % sur les situations du niveau 1 et 78 % sur celles du niveau 2
-- Score entre 80 et 95 % au niveau 1, et d'environ 60 % au niveau 2
+- Accuracy d'environ 90 % sur les situations du niveau 1 et 76 % sur celles du niveau 2
+- Score entre 80 et 95 % au niveau 1, et d'environ 30 % au niveau 2
 
 .. slide::
 
@@ -618,7 +618,7 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
     7) Que prédirait votre CNN si deux fruits tombaient en même temps ? Testez-le ou expliquez-le.
 
 .. step::
-    8) L'IoU moyen paraît faible, et pourtant l'IA gagne presque toujours. Pourquoi ?
+    8) L'IoU moyen paraît faible, et pourtant l'IA gagne la plupart de ses parties. Pourquoi ?
 
 **Astuce Partie A :**
 
@@ -675,7 +675,7 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
 
 **Résultat attendu de l'étape 6 :** avec ``NUMERO = 0``, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001 pour votre CNN
 
-- Votre CNN (60 epochs) : IoU moyen d'environ 0.7, erreur moyenne d'environ 4 pixels, score d'environ 95 % au niveau 2
+- Votre CNN (60 epochs) : IoU moyen d'environ 0.55, erreur moyenne d'environ 7 pixels, score d'environ 73 % au niveau 2
 - YOLO : mAP@0.5 d'environ 0.99, erreur moyenne de moins d'un pixel, score de 100 % au niveau 2
 
 .. slide::
