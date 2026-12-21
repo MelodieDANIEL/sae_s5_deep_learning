@@ -179,7 +179,7 @@ La droite échoue dès qu'il y a des murs. De plus, elle utilise la vitesse du f
 
 **Objectif :** Entraîner un MLP qui prédit le x d'arrivée à partir du x du fruit dans l'image 0 et dans l'image 5.
 
-Cette étape utilise deux idées que vous retrouverez au chapitre 3 (section 3.2) :
+Cette étape utilise deux idées des chapitres 2 (section 7.3) et 3 (section 3.3) :
 
 - **Le jeu de validation** : des données que le modèle ne voit jamais pendant l'entraînement. À la fin de chaque epoch, on calcule la loss sur ces données, sans mettre à jour les poids. On sait ainsi si le modèle réussit aussi sur des chutes nouvelles.
 - **Les meilleurs poids** : la dernière epoch n'est pas toujours la meilleure. On garde donc une copie des poids chaque fois que la validation loss atteint un nouveau minimum.
@@ -246,7 +246,7 @@ Cette étape utilise deux idées que vous retrouverez au chapitre 3 (section 3.2
 
 .. spoiler::
     .. discoverList::
-        1. La standardisation et l'entraînement d'un MLP sont dans la section 5.6 du chapitre 2, l'early stopping dans la section 7.3
+        1. La standardisation et l'entraînement d'un MLP sont dans la section 6.6 du chapitre 2, l'early stopping dans la section 7.4
         2. Le modèle prédit une valeur standardisée : multipliez par l'écart-type et ajoutez la moyenne pour revenir en pixels
         3. Rangez la prédiction dans une fonction ``predire_arrivee(x_0, x_5)`` qui renvoie des pixels : vous en aurez besoin aux étapes 4 et 6
         4. Sauvegardez votre modèle avec ``torch.save(mlp.state_dict(), "mlp_arrivee.pth")``, et gardez aussi les moyennes et les écarts-types

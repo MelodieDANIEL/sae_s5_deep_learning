@@ -423,7 +423,7 @@ Dans cet exercice, vous allez entraîner un CNN avec et sans augmentation de don
         4. Construisez le modèle avec deux blocs ``nn.Sequential`` (``convolutions`` et ``classification``), comme dans la section 3.3 du cours ; ``nn.Dropout(0.5)`` se place dans le bloc ``classification``
         5. Pour la matrice de confusion et le rapport de classification : ``from sklearn.metrics import confusion_matrix, classification_report``. Les noms des 10 classes (en anglais) sont dans ``test_dataset.classes``. Le rapport donne, pour chaque classe, la précision, le rappel et le F1-score (chapitre 3, section 6.2), et le *support* : le nombre d'images de la classe dans le test set
         6. Utiliser ``model.train()`` avant l'entraînement et ``model.eval()`` avant l'évaluation. Pour la question 13, relisez ce que changent ces deux appels (chapitre 3, section 3.1)
-        7. Sauvegarder avec : ``torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'val_loss': val_loss}, 'best_model_A.pth')`` (section 6.1 du cours)
+        7. Sauvegarder avec : ``torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'val_loss': val_loss}, 'best_model_A.pth')`` (section 5.1 du cours)
         8. Le dropout aide aussi à éviter l'overfitting en désactivant aléatoirement 50 % des neurones pendant l'entraînement
 
 
