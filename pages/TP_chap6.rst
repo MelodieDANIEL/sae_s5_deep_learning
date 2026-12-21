@@ -243,7 +243,7 @@ Exemple obtenu sur notre dataset (125 images, dont 18 images de test, les mêmes
                return img, target
 
 .. step::
-    2) Rééquilibre le dataset (dupliquer les images sans objet pour avoir 50/50).
+    2) Rééquilibre le dataset d'entraînement (dupliquer les images sans objet pour avoir 50/50). Ce rééquilibrage ne concerne que l'entraînement : il ne remet pas en cause le ratio 70/30 ou 60/40 conseillé pour la collecte.
 
 .. step::
     3) Entraîne le CNN custom AVEC augmentation :

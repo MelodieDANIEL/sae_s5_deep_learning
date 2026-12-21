@@ -56,7 +56,7 @@ Introduisent la **non-linéarité** et influencent la convergence :
 
 - **Avantages de la standardisation** :
   - Centrage et réduction des variables → moyenne proche de 0 et écart-type proche de 1.
-  - Plus robuste aux valeurs aberrantes.
+  - Attention : comme la normalisation, elle reste sensible aux valeurs aberrantes.
   - Accélère et stabilise la convergence du modèle.
 
 
@@ -90,7 +90,7 @@ Introduisent la **non-linéarité** et influencent la convergence :
 - Si la loss **diminue et se stabilise** → le modèle converge.  
 - Si la loss reste **élevée ou diverge** → le modèle n’apprend pas correctement.  
 - En observant le graphique de la loss, on peut choisir le **nombre d’epochs suffisant** :  
-  quand la courbe se stabilise, il est inutile de continuer l’entraînement pour éviter le surapprentissage.  
+  quand la courbe se stabilise, il est inutile de continuer l’entraînement. Pour détecter le surapprentissage, il faut suivre la loss d'un jeu de validation.  
 - **Early stopping** : arrêter automatiquement si la loss ne s’améliore plus.
 
 .. slide::

@@ -23,7 +23,7 @@ On vous donne les données suivantes :
     torch.manual_seed(0)
 
     X = torch.linspace(-3, 3, 100).unsqueeze(1)
-    y_true = torch.sin(X) + 0.1 * torch.randn(X.size())  # fonction sinusoïdale bruitée
+    y_true = torch.sin(2*X) + 0.1 * torch.randn(X.size())  # fonction sinusoïdale bruitée
 
 **Objectif :** Comparer deux modèles pour approximer la fonction :
 
@@ -147,7 +147,7 @@ Cet exercise permet d'observer l'overfitting avec un MLP sur des données bruit�
 1) Génère un jeu de données 1D avec ``N=100`` points :  
 
    - ``X`` uniformément dans $$[-3,3]$$.
-   - ``y = sin(X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(y)``.
+   - ``y = sin(2X) + bruit`` avec ``bruit = 0.2 * torch.randn_like(y)``.
 
 2) Définit trois modèles MLP avec ``Tanh`` comme activation :  
 
@@ -164,7 +164,7 @@ Cet exercise permet d'observer l'overfitting avec un MLP sur des données bruit�
 4) Trace sur le même graphique :  
 
    - Les points de données bruitées  
-   - La fonction vraie `sin(X)`  
+   - La fonction vraie `sin(2X)`  
    - Les prédictions des trois MLP  
 
 5) Trace également l’évolution de la loss pour chaque modèle.

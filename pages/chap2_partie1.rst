@@ -16,7 +16,7 @@ Chapitre 2 — Perceptron multi-couches (partie 1)
     - Construire un réseau de neurones avec ``torch.nn``. 
     - Faire un entraînement simple d’un MLP pour un problème de régression.   
     - Suivre l’évolution de la loss et interpréter les résultats.  
-    - Utiliser ``torch-summary`` pour inspecter l’architecture du réseau.  
+    - Séparer entraînement, validation et test, et arrêter l'entraînement au bon moment (early stopping).  
 
 
 .. slide::
@@ -65,7 +65,7 @@ avec $$y= \sigma(x_1*w_1 + x_2*w_2 + ...+ x_i*w_i + ... + x_n*w_n + b)$$
 
 Un perceptron possède deux types de **paramètres** : les **poids** et le **biais**.  
 
-Lors de l’entraînement, on souhaite ajuster ces paramètres pour améliorer les prédictions du modèle.  Pour cela, il faut mettre à jour les poids après avoir calculé la loss grâce à la fonction de perte et le gradient grâce à l'optimiseur comme expliqué dans le chapitre précédent.  
+Lors de l’entraînement, on souhaite ajuster ces paramètres pour améliorer les prédictions du modèle.  Pour cela, il faut mettre à jour les poids après avoir calculé la loss grâce à la fonction de perte et le gradient grâce à ``loss.backward()`` (autograd), puis faire la mise à jour avec l'optimiseur, comme expliqué dans le chapitre précédent.  
 
 Pour rappel, on met à jour les paramètres du modèle grâce à l'équation introduite dans le chapitre précédent. 
 
@@ -219,7 +219,7 @@ Dans PyTorch, les fonctions d'activation sont disponibles dans ``torch`` :
 3. **ReLU** : ``torch.relu(x)``
 4. **Softmax** : ``torch.softmax(x, dim=1)``
 
-Pour construire un réseau (sections 2.5 et 5), on les utilise plutôt sous forme de couches, disponibles dans ``torch.nn`` : ``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()`` et ``nn.Softmax(dim=1)``.
+Pour construire un réseau (sections 2.5 et 6), on les utilise plutôt sous forme de couches, disponibles dans ``torch.nn`` : ``nn.Sigmoid()``, ``nn.Tanh()``, ``nn.ReLU()`` et ``nn.Softmax(dim=1)``.
 
 
 .. slide::
@@ -278,13 +278,13 @@ Une sortie brute comme -1.5 devient 0.18 après sigmoïde, et 0.5 devient 0.62 :
 .. slide::
 2.6. Choisir la fonction d'activation adaptée
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-On peut choisir la fonction d’activation en fonction de plusieurs critères: le problème à résoudre ou la convergence de l'entraînement.
+La fonction d'activation de la couche de sortie dépend du problème : sigmoïde pour une sortie binaire, softmax pour plusieurs classes, aucune activation (sortie linéaire) pour une régression. Dans les couches cachées, on choisit surtout pour la convergence de l'entraînement (ReLU le plus souvent).
 
 **Choix selon le contexte** : 
 
   - Pour une sortie binaire, la sigmoïde est adaptée car elle renvoie une valeur entre 0 et 1, interprétable comme une probabilité.  
   - Pour une sortie multi-classes, la fonction Softmax normalise les valeurs pour obtenir une distribution de probabilité.  
-  - Pour des sorties continues ou pour moduler les valeurs internes, ReLU ou Tanh peuvent être utilisées.
+  - Pour des sorties continues (régression), la couche de sortie reste linéaire, sans activation ; ReLU ou Tanh s'utilisent dans les couches cachées.
 
 **Impact sur l’apprentissage** :  
   Certaines fonctions d’activation influencent la vitesse de convergence. Par exemple, la sigmoïde borne les sorties, ce qui peut réduire l’amplitude des gradients et ralentir l’apprentissage pour de grandes valeurs absolues.
@@ -298,13 +298,10 @@ Lorsqu’on entraîne un modèle de machine learning, il est nécessaire de pré
 3.1. Définitions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- **Itération** : mise à jour des paramètres du modèle après avoir traité un seul exemple ou un mini-batch.  
-- **Batch / mini-batch** : sous-ensemble d’exemples utilisé pour calculer la descente de gradient et la mise à jour des paramètres.  
 - **Epoch** : passage complet sur toutes les données d’apprentissage.  
 
-**Exemple** :
+Dans ce chapitre, comme au chapitre 1, chaque mise à jour des paramètres utilise toutes les données : une epoch correspond donc à une seule mise à jour. Au chapitre 3, on découpera les données en petits paquets (mini-batchs), avec une mise à jour par paquet.
 
-Si vous disposez de 1000 exemples et que vous utilisez des mini-batchs de 100 exemples chacun, une epoch correspond à 10 itérations (1000 ÷ 100). Après chaque epoch, chaque exemple de l’ensemble d’apprentissage a été utilisé exactement une fois pour mettre à jour les paramètres du modèle.
 
 .. slide::
 3.2. Pourquoi effectuer plusieurs epochs ?
@@ -317,12 +314,51 @@ Au début de l’entraînement, le modèle commet souvent de grandes erreurs.  C
 
 .. slide::
 
-📖 4. Normalisation et standardisation des données
+📖 4. Broadcasting
+----------------------------
+
+4.1. Qu'est-ce que le broadcasting ?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Le broadcasting est un mécanisme qui permet à PyTorch de faire des opérations entre tenseurs de dimensions différentes sans avoir à écrire de boucles. C'est comme cela qu'est fait l'opération de centrage des données (soustraction de la moyenne) dans la standardisation des données.
+
+💡 Idée principale :
+
+- Si les dimensions des tenseurs sont compatibles, PyTorch réplique automatiquement le tenseur de plus petite dimension pour correspondre à la taille du tenseur le plus grand.
+- Cela permet de vectoriser les calculs et de rendre le code plus simple et rapide.
+
+.. slide::
+4.2. Exemple de broadcasting pour centrer des données
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   import torch
+
+   # Matrice 3x2
+   X = torch.tensor([[1., 2.],
+                     [3., 4.],
+                     [5., 6.]])
+
+   # Moyenne de chaque colonne
+   mean = X.mean(dim=0)  # dimension (2,)
+
+   # On soustrait la moyenne à chaque ligne
+   X_centered = X - mean  # broadcasting
+
+   print("X centré :", X_centered)
+
+💡 Conclusion : Même si ``mean`` est un vecteur (dimension 2), PyTorch l’applique à toutes les lignes de ``X``. Le tenseur ``mean`` est automatiquement “étendu” pour correspondre à ``X``.  
+
+✅ Résultat : On peut centrer toutes les lignes d’un coup, sans boucle.
+
+.. slide::
+
+📖 5. Normalisation et standardisation des données
 --------------------------------------------------
 
 Avant d'entraîner un modèle, il est important de préparer les données pour que l’apprentissage soit efficace. Pour cela, deux opérations courantes sont la normalisation et la standardisation.
 
-4.1. Normalisation
+5.1. Normalisation
 ~~~~~~~~~~~~~~~~~
 
 La normalisation consiste à mettre les valeurs dans une plage donnée, souvent entre 0 et 1. Cela est utile lorsque les données ont des échelles très différentes. Pour cela, il faut appliquer la formule suivante à chaque donnée:
@@ -335,7 +371,7 @@ La normalisation consiste à mettre les valeurs dans une plage donnée, souvent 
 - $$x'_i$$ est la valeur normalisée.
 
 .. slide::
-4.2. Exemple de normalisation avec PyTorch
+5.2. Exemple de normalisation avec PyTorch
 ~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
@@ -349,7 +385,7 @@ La normalisation consiste à mettre les valeurs dans une plage donnée, souvent 
 
 
 .. slide::
-4.3. Standardisation
+5.3. Standardisation
 ~~~~~~~~~~~~~~~~~~
 
 La standardisation consiste à centrer et réduire les variables : on soustrait la moyenne et on divise par l’écart-type. C’est particulièrement utile pour les algorithmes basés sur le gradient (comme les perceptrons), car cela accélère la convergence. Pour standardiser les données voici la formule à appliquer pour chaque donnée :
@@ -362,9 +398,9 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
 - $$\sigma$$ est l’écart-type.  
 
 .. slide::
-4.4. Exemple de standardisation avec PyTorch
+5.4. Exemple de standardisation avec PyTorch
 ~~~~~~~~~~~~~~~~~~
- Contrairement à la normalisation, la standardisation a une fonction dans PyTorch pré-implémentée nommée ``torch.nn.BatchNorm1d``. Voici comment l'implémenter avec PyTorch :
+ La standardisation des données s'écrit en une ligne : ``(X - X.mean(dim=0)) / X.std(dim=0)``. La couche ``torch.nn.BatchNorm1d`` fait un calcul proche, mais c'est une **couche de réseau** (chapitre 3), pas une fonction de prétraitement : elle se comporte différemment en entraînement et en évaluation. On la montre ici seulement pour comparer :
 
 .. code-block:: python
     import torch
@@ -389,19 +425,19 @@ La standardisation consiste à centrer et réduire les variables : on soustrait 
 💡 Pourquoi obtient-on ±1 dans un cas et ±1.22 dans l'autre ? Pour calculer l'écart-type, ``X.std()`` divise par $$n - 1$$, alors que ``BatchNorm1d`` divise par $$n$$. Pour obtenir les mêmes valeurs à la main, il suffit d'écrire ``X.std(dim=0, unbiased=False)``.
 
 .. slide::
-4.5. Normalisation vs. Standardisation
+5.5. Normalisation vs. Standardisation
 ~~~~~~~~~~~~~~~~~~
 
-En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
+Les deux méthodes restent sensibles aux valeurs aberrantes. En résumé, la normalisation garantit que toutes les valeurs sont comprises dans une plage fixe (souvent [0; 1] ou [-1; 1]), tandis que la standardisation transforme les données pour qu'elles aient une moyenne de 0 et un écart-type de 1 (ce qui fonctionne mieux lorsque les données suivent une distribution normale).
 
-La standardisation est souvent préférée à la normalisation car elle est **plus robuste aux valeurs aberrantes** et permet une **convergence plus rapide** du modèle.
+La standardisation est souvent préférée à la normalisation car elle ne force pas les valeurs dans une plage fixe et permet une **convergence plus rapide** du modèle. Attention : les deux méthodes sont **sensibles aux valeurs aberrantes**, qui déplacent la moyenne et l'écart-type comme le minimum et le maximum.
 
-- **Robustesse aux valeurs aberrantes** : la standardisation centre et réduit les données par rapport à la moyenne et à l’écart-type, plutôt que de les ramener dans une plage fixe comme la normalisation Min-Max. Une valeur très grande ou très petite affecte moins l’échelle globale et n’écrase pas les autres données.
+- **Valeurs aberrantes** : une valeur très grande ou très petite modifie la moyenne et l'écart-type, comme elle modifie le minimum et le maximum de la normalisation Min-Max. Une version **robuste** de la standardisation utilise la médiane et l'écart interquartile à la place.
 
 - **Convergence plus rapide** : la standardisation met toutes les variables sur une échelle comparable. Sans standardisation, une variable avec de grandes valeurs provoque de très grands gradients dans sa direction, tandis qu’une variable plus petite change lentement. Le gradient combiné suit alors une trajectoire en zigzag, avançant lentement vers le minimum. En standardisant, les gradients sont équilibrés et le modèle descend plus directement vers la solution optimale.
 
 .. slide::
-4.6. Ce qui est attendu après la standardisation
+5.6. Ce qui est attendu après la standardisation
 ~~~~~~~~~~~~~~~~~~
 
 Après avoir centré et réduit les données, la standardisation permet généralement d'avoir une **moyenne proche de 0** et un **écart-type proche de 1** pour chaque variable.
@@ -423,12 +459,12 @@ Après avoir centré et réduit les données, la standardisation permet généra
 
 .. slide:: 
 
-📖 5. Réseaux de neurones multi-couches (MLP)
+📖 6. Réseaux de neurones multi-couches (MLP)
 --------------------------------------------
 
 Les réseaux de neurones multi-couches (MLP, de l'anglais Multi-Layer Perceptron) permettent de résoudre des problèmes non linéaires comme XOR, que le perceptron simple ne peut pas gérer. Un MLP se compose de **couches linéaires** suivies de **fonctions d'activation**, et peut être construit très simplement avec ``torch.nn.Sequential``.
 
-5.1. Définitions
+6.1. Définitions
 ~~~~~~~~~~~~~~~~
 
 - **Une couche** d'un MLP se compose d'un ensemble de perceptrons. Chaque perceptron (aussi appelé neurone) reçoit les mêmes entrées et produit une sortie individuelle. La combinaison des sorties de tous les perceptrons forme le vecteur de sortie de la couche. Chaque couche peut être dense (fully connected en anglais). Dans ce cas, la couche relie tous les neurones de la couche précédente à tous les neurones de la couche suivante.
@@ -439,7 +475,7 @@ Les réseaux de neurones multi-couches (MLP, de l'anglais Multi-Layer Perceptron
   - **La couche de sortie** produit la sortie finale du réseau (par exemple, une probabilité pour la classification binaire).
 
 .. slide:: 
-5.2. Construction d'un MLP
+6.2. Construction d'un MLP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pour construire un MLP, il faut choisir le nombre de couches et de neurones par couche ainsi que la fonction d'activation à utiliser après chaque couche. Il n’est généralement pas possible de connaître à l’avance le nombre exact à mettre. On teste plusieurs architectures pour trouver celle qui converge correctement et rapidement.
@@ -453,7 +489,7 @@ Chaque couche d’un MLP est un ensemble de perceptrons. Les couches cachées pe
 
 
 .. slide:: 
-5.3. Construire un MLP simple avec ``torch.nn``
+6.3. Construire un MLP simple avec ``torch.nn``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Pour créer un MLP dans PyTorch, on utilise principalement :  
@@ -521,7 +557,7 @@ Vous pouvez visualiser le réseau de neurones en utilisant le code ci-dessous :
 
 
 .. slide:: 
-5.4. Construire un MLP avec une classe
+6.4. Construire un MLP avec une classe
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Dans PyTorch, il est courant de définir un modèle en créant une classe qui hérite de ``nn.Module``. Cela permet de mieux organiser le code, de réutiliser facilement le modèle. Dans ce cas, la méthode ``forward``  décrit comment les données traversent le réseau.
@@ -556,9 +592,16 @@ Voici le même exemple que précédemment avec une classe :
     - L’avantage de la classe : elle permet de séparer la définition du modèle et l’entraînement, ce qui rend le code plus clair et modulable.  
     - On peut facilement réutiliser ce modèle pour différentes entrées ou problèmes.
 
+🧩 **Ce qui est propre à PyTorch dans cette classe** (la syntaxe des classes Python est supposée connue) :
+
+    - ``class SimpleMLP(nn.Module)`` : notre classe **hérite** de ``nn.Module``, qui sait déjà gérer les paramètres d'un réseau.
+    - ``super().__init__()`` (écrit ici ``super(SimpleMLP, self).__init__()``) doit être appelé en premier : sans lui, PyTorch ne peut pas enregistrer les couches.
+    - ``self.fc1 = nn.Linear(1, 10)`` : chaque couche rangée dans ``self`` devient un attribut du modèle, et ses poids apparaissent dans ``model.parameters()`` (c'est ce que l'optimiseur reçoit).
+    - ``model(x)`` appelle ``forward(x)`` : on n'appelle jamais ``forward`` directement.
+
 
 .. slide::
-5.5. Résoudre XOR avec un MLP
+6.5. Résoudre XOR avec un MLP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Comme expliqué précédemment, un perceptron simple ne peut pas résoudre le problème XOR, même avec une fonction d’activation, car il ne fait qu’une séparation linéaire (une droite).
@@ -646,7 +689,7 @@ Exemple minimal en PyTorch avec une seule couche cachée et une activation non-l
 
 
 .. slide::
-5.6. Standardisation et entraînement d'un MLP sur un exemple de régression
+6.6. Standardisation et entraînement d'un MLP sur un exemple de régression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 On repart avec un exemple de régression simple pour illustrer l'importance de la standardisation des données avant l'entraînement d'un MLP. L'objectif est de prédire la sortie y pour de nouvelles entrées x que celles sur lesquelles le modèle a été entraîné.
@@ -729,21 +772,41 @@ On repart avec un exemple de régression simple pour illustrer l'importance de l
    plt.show()
 
 .. slide::
-5.7. Analyse des résultats de l'exemple de régression
+6.7. Analyse des résultats de l'exemple de régression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 Les sorties attendues sont $$y_{true} = [1, 121]$$.
 
 - **Sans standardisation** :  
-  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle prédit correctement pour $$x=0$$ mais extrapole mal pour $$x=60$$.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
+  Prédictions finales $$\approx [1.0, 60.98]$$ → Le modèle n'a pas appris la relation : il prédit 61 pour tout $$x \geq 10$$, et sa loss d'entraînement reste bloquée vers 667 (la courbe de loss est tracée au chapitre 2, partie 2, section 7.1). Ce n'est pas un problème d'extrapolation, mais un **échec de l'entraînement**.  Cela montre que l’échelle des données peut déséquilibrer la descente de gradient.
 
 - **Avec standardisation** :  
-  Prédictions finales $$\approx [0.99999, 120.99]$$ → Le modèle prédit presque parfaitement la relation linéaire. La standardisation permet de centrer et réduire les données, équilibrant les gradients et accélérant la convergence.
+  Prédictions finales $$\approx [1.0, 120.98]$$ → Le modèle prédit presque parfaitement la relation linéaire. La standardisation permet de centrer et réduire les données, équilibrant les gradients et accélérant la convergence.
 
 💡 **Conclusion** :
 
-    - La standardisation rend le modèle plus stable et fiable pour des valeurs en dehors de l’échelle d’entraînement.  
-    - Même pour un réseau simple, ne pas standardiser peut provoquer des extrapolations incorrectes, alors que la standardisation corrige ce problème.
-    - De plus, si les données d'entrée sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
+    - La standardisation rend l'entraînement plus stable : avec des entrées de grande échelle, la descente de gradient peut ne pas converger du tout.  
+    - Même pour un réseau simple, ne pas standardiser peut faire échouer l'entraînement, alors que la standardisation corrige ce problème.
+    - De plus, si les données sont bruitées, ne pas standardiser peut dégrader encore plus les performances du modèle. Pour le tester, il suffit de décommenter la ligne ``y = 2*X + 1 + torch.randn_like(X)*5`` et relancer l'entraînement.
+
+.. slide::
+6.8. Ajouter ou supprimer des dimensions : ``unsqueeze`` et ``squeeze``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``unsqueeze(dim)`` : ajoute une dimension de taille 1 à la position ``dim``.  
+- ``squeeze()`` : supprime toutes les dimensions de taille 1.  
+
+Pourquoi en a-t-on besoin ? ``torch.linspace(-3, 3, 100)`` donne un tenseur de forme ``(100,)`` : 100 valeurs à la suite. Or ``nn.Linear(1, 10)`` attend des données de forme ``(N, 1)`` : $$N$$ données, chacune décrite par 1 valeur. ``unsqueeze(1)`` ajoute cette dimension de taille 1, et c'est ce que fait le code de données de l'exercice 1 : ``torch.linspace(-3, 3, 100).unsqueeze(1)`` a la forme ``(100, 1)``.
+
+.. code-block:: python
+
+   v = torch.tensor([1, 2, 3])
+   print("Forme initiale :", v.shape)
+
+   v_unsq = v.unsqueeze(0)  # ajoute une dimension au début
+   print("Après unsqueeze(0) :", v_unsq.shape)
+
+   v_sq = v_unsq.squeeze()  # supprime les dimensions de taille 1
+   print("Après squeeze() :", v_sq.shape)
 
 .. slide::
 🍀 Exercice 1 : Approximations d’une fonction non linéaire
@@ -755,6 +818,7 @@ On vous donne les données suivantes :
 
 .. code-block:: python
 
+    import torch
     torch.manual_seed(0)
 
     X = torch.linspace(-3, 3, 100).unsqueeze(1)
@@ -797,7 +861,12 @@ On vous donne les données suivantes :
         2. Utilisez ``nn.MSELoss()`` comme fonction de perte pour les deux modèles.  
         3. Pour le MLP, créez une classe héritant de ``nn.Module`` et définissez ``forward``.  
         4. Utilisez ``optimizer.zero_grad()``, ``loss.backward()``, ``optimizer.step()`` à chaque itération.  
-        5. On voit que le MLP parvient à mieux s'adapter aux données, car il peut capturer des relations non linéaires plus complexes.
+
+**Réponse à la question 5** (à ouvrir après avoir répondu) :
+
+.. spoiler::
+    .. discoverList::
+        Le MLP s'adapte mieux aux données, car il peut capturer des relations non linéaires plus complexes.
 
 **Résultat attendu :** Vous devez obtenir un graphique similaire à celui ci-dessous où :  
 
@@ -805,9 +874,13 @@ On vous donne les données suivantes :
 - la courbe rouge correspond au polynôme cubique  
 - la courbe verte correspond au MLP  
 
-.. image:: images/chap2_exo_1_resultat.png
-    :alt: Résultat Exercice 1
-    :align: center
+Figure attendue (à ouvrir après avoir lancé votre code) :
+
+.. spoiler::
+    .. discoverList::
+        .. image:: images/chap2_exo_1_resultat.png
+            :alt: Résultat Exercice 1
+            :align: center
 
 
 

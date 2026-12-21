@@ -15,7 +15,7 @@ Chapitre 5 — Classification d'images avec un CNN
    - Calculer une convolution 2D et interpréter ce que détecte un filtre.
    - Utiliser les couches de convolution pour le traitement d'images.
    - Appliquer les techniques de pooling pour réduire la dimensionnalité.
-   - Sauvegarder et charger les poids d'un modèle entraîné.
+   - Inspecter la forme de sortie et le nombre de paramètres de chaque couche avec ``torchsummary``.
    - Utiliser les datasets PyTorch pour organiser vos données.
 
 .. slide::
@@ -52,7 +52,7 @@ Les réseaux de neurones convolutifs (CNN, de Convolutional Neural Networks en a
 
 1. **Trop de paramètres → partage de poids** : le même petit filtre est appliqué sur toute l'image. Il n'a que quelques poids, quelle que soit la taille de l'image (calcul en section 2.1).
 2. **Perte de structure spatiale → traitement local** : le filtre travaille sur des pixels voisins, sans aplatir l'image. Les relations entre pixels voisins sont préservées.
-3. **Pas de généralisation spatiale → invariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
+3. **Pas de généralisation spatiale → équivariance par translation** : comme le même filtre parcourt toute l'image, un motif appris à un endroit est détecté partout, et la carte de caractéristiques (section 2.1) se décale avec lui (un visage reste un visage, qu'il soit en haut à gauche ou en bas à droite).
 
 .. slide::
 
@@ -399,7 +399,7 @@ Pour conserver la taille, on ajoute de chaque côté autant de zéros que de pix
 
 Les couches de pooling permettent de réduire progressivement la taille spatiale des représentations, ce qui :
 
-- **Diminue le nombre de paramètres et le temps de calcul** : en réduisant la taille spatiale (par exemple de 224×224 à 112×112), on divise par 4 le nombre de valeurs à traiter dans les couches suivantes ce qui implique moins de paramètres et un entraînement plus rapide.
+- **Diminue le nombre de paramètres et le temps de calcul** : en réduisant la taille spatiale (par exemple de 224×224 à 112×112), on divise par 4 le nombre de valeurs à traiter dans les couches suivantes, donc moins de calculs, et moins de paramètres dans la première ``nn.Linear`` après ``Flatten`` (le nombre de paramètres d'une convolution, lui, ne dépend pas de la taille de l'image).
 - **Apporte une invariance aux petites translations** : si un motif (par exemple un œil) se déplace légèrement dans l'image (de quelques pixels), le max pooling va quand même détecter la même valeur maximale dans la région. Cela rend le réseau plus robuste aux petits déplacements des objets
 - **Augmente le champ réceptif** : après un pooling, chaque neurone "voit" une région plus grande de l'image d'origine, ce qui lui permet de capturer des motifs plus globaux
 
@@ -556,6 +556,21 @@ Quelques remarques sur ce code :
    # torch.Size([4, 10]) : 10 scores (un par classe) pour chacune des 4 images
    print(f"Output shape: {output.shape}")
 
+Pour voir la forme de sortie et le nombre de paramètres de **chaque couche**, on peut utiliser ``torchsummary``. Il faut d'abord l'installer :
+
+.. code-block:: bash
+
+    uv add torch-summary
+
+.. code-block:: python
+
+   from torchsummary import summary
+
+   # (3, 224, 224) : dimensions d'une image, hors batch
+   summary(model, (3, 224, 224), device="cpu")
+
+Pour chaque couche, on voit le type de couche (Conv2d, ReLU, MaxPool2d…), la forme de sortie (``-1`` désigne la dimension du batch) et le nombre de paramètres ; en bas du tableau, le nombre total de paramètres et de paramètres entraînables. C'est le moyen le plus rapide de trouver la taille d'entrée de la première ``nn.Linear`` après ``Flatten``.
+
 .. warning::
 
    ⚠️ **Adaptation nécessaire selon vos données**
@@ -660,7 +675,7 @@ On définit ensuite les transformations (chapitre 4, section 5.4), puis on crée
        print(images.shape)       # torch.Size([2, 3, 224, 224]) : un batch de 2 images
        break
 
-On a toujours besoin des deux, comme au chapitre 3 : le ``Dataset`` renvoie **une** image à la fois, et le ``DataLoader`` les regroupe en **batchs** pour l'entraînement. Le ``Dataset`` de validation se crée de la même façon, avec ses propres images et ``val_transform`` (exemple complet en section 6.1).
+On a toujours besoin des deux, comme au chapitre 3 : le ``Dataset`` renvoie **une** image à la fois, et le ``DataLoader`` les regroupe en **batchs** pour l'entraînement. Le ``Dataset`` de validation se crée de la même façon, avec ses propres images et ``val_transform`` (exemple complet en section 5.1).
 
 💡 **Pourquoi pas d'augmentation pour la validation et le test ?** On veut évaluer le modèle sur les vraies images, pas sur des versions modifiées artificiellement (chapitre 4, section 5.4).
 
@@ -703,52 +718,10 @@ PyTorch fournit de nombreux datasets prêts à l'emploi dans ``torchvision.datas
 
 .. slide::
 
-📖 5. Sauvegarder et charger les poids d'un modèle
+📖 5. Récapitulatif 
 ----------------------
 
-Après l'entraînement, on sauvegarde les poids du modèle dans un fichier, pour pouvoir le réutiliser plus tard sans tout ré-entraîner.
-
-5.1. Sauvegarder et charger les poids
-~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   # Sauvegarder les poids après l'entraînement
-   torch.save(model.state_dict(), 'poids.pth')
-
-   # Plus tard : recréer le modèle, puis charger les poids
-   model = CNNWithPooling(num_classes=10)
-   model.load_state_dict(torch.load('poids.pth'))
-   model.eval()    # mode évaluation
-
-``model.state_dict()`` contient tous les poids du modèle. Pour les recharger, il faut recréer un modèle avec exactement les mêmes couches.
-
-5.2. Reprendre un entraînement
-~~~~~~~~~~~~~~~~~~~
-
-Pour pouvoir reprendre un entraînement interrompu, on sauvegarde aussi l'état de l'optimiseur et le numéro de l'epoch, dans un dictionnaire :
-
-.. code-block:: python
-
-   # Sauvegarder (par exemple à la fin de chaque epoch)
-   torch.save({
-       'epoch': epoch,
-       'model_state_dict': model.state_dict(),
-       'optimizer_state_dict': optimizer.state_dict(),
-   }, 'checkpoint.pth')
-
-   # Reprendre l'entraînement
-   checkpoint = torch.load('checkpoint.pth')
-   model.load_state_dict(checkpoint['model_state_dict'])
-   optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-   start_epoch = checkpoint['epoch'] + 1    # reprendre à l'epoch suivante
-
-.. slide::
-
-📖 6. Récapitulatif 
-----------------------
-
-6.1. Pipeline complet d'entraînement
+5.1. Pipeline complet d'entraînement
 ~~~~~~~~~~~~~~~~~~~
 
 Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vues :
@@ -813,6 +786,10 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
            x = self.convolutions(x)
            x = self.classification(x)
            return x
+
+   # Pour d'autres images (MNIST : 1 canal, 28×28), adaptez in_channels de la
+   # première convolution et la taille d'entrée de la première nn.Linear
+   # (voir l'astuce de la section 3.4).
 
    # 3. Préparer les données avec DataLoader
    # Définir les transformations
@@ -919,6 +896,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
        # Sauvegarder le meilleur modèle
        if val_loss < best_val_loss:
            best_val_loss = val_loss
+           # sauvegarde des poids : chapitre 3, section 3.3
            torch.save({
                'epoch': epoch,
                'model_state_dict': model.state_dict(),
@@ -932,7 +910,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
 
 .. slide::
 
-6.2. Pipeline complet d'inférence (test final)
+5.2. Pipeline complet d'inférence (test final)
 ~~~~~~~~~~~
 
 Après l'entraînement, évaluez le modèle sur le test set pour obtenir les performances finales :
@@ -944,7 +922,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
    # Charger le meilleur modèle sauvegardé
    checkpoint = torch.load('checkpoints/best_model.pth')
    model.load_state_dict(checkpoint['model_state_dict'])
-   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch']}, "
+   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch'] + 1}, "
          f"val_loss: {checkpoint['val_loss']:.4f})")
    
    # Passer en mode évaluation
@@ -973,7 +951,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
            
            # Garder les prédictions et les labels de chaque batch pour la matrice de
            # confusion (optionnel) : .cpu() ramène le tenseur du GPU vers le CPU et
-           # .numpy() le convertit en tableau NumPy (chapitre 4, section 2.3), puis
+           # .numpy() le convertit en tableau NumPy (l'inverse de torch.from_numpy), puis
            # .extend() ajoute ses valeurs une par une à la liste
            all_predictions.extend(predicted.cpu().numpy())
            all_labels.extend(labels.cpu().numpy())
@@ -1006,7 +984,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
 
 .. slide::
 
-6.3. Bonnes pratiques
+5.3. Bonnes pratiques
 ~~~~~~~~~~~~~~~~~~~
 
 **Organisation des données** :
@@ -1033,7 +1011,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
 
 1. Sauvegarder le meilleur modèle basé sur la validation loss
 2. Sauvegarder régulièrement des checkpoints pour pouvoir reprendre
-3. Sauvegarder les poids avec ``state_dict()`` (section 5)
+3. Sauvegarder les poids avec ``state_dict()`` (chapitre 3, section 3.3)
 
 .. slide::
 
