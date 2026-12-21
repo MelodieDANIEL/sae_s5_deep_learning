@@ -571,7 +571,6 @@ Dans cet exercice, vous allez mesurer l'effet des augmentations appliquées par 
            data='data_yolo_multiclass/dataset.yaml',            # YAML de l'exercice 2
            # ADAPTEZ : les mêmes valeurs que dans l'exercice 2
            epochs=50, imgsz=224, batch=4, patience=20,
-           project='runs/detect',
            name='yolo11_multiclass_no_aug',
            # augmentations désactivées
            mosaic=0, fliplr=0, hsv_h=0, hsv_s=0, hsv_v=0, translate=0, scale=0

@@ -793,7 +793,7 @@ Téléchargez le dataset COCO128 via Ultralytics :
        name='yolo11_coco128'       # Nom de l'expérience : sortie dans runs/detect/yolo11_coco128
    )
    # YOLO choisit seul le GPU s'il existe. Si le dossier existe déjà (2e lancement),
-   # YOLO crée yolo11_coco1282, etc. : le chemin exact est affiché ici.
+   # YOLO crée yolo11_coco128-2, etc. : le chemin exact est affiché ici.
    print("Meilleur modèle :", model.trainer.best)
    
    print(f"✅ Entraînement terminé !")
@@ -970,7 +970,6 @@ Une fois le modèle entraîné, vous pouvez l'utiliser pour détecter des objets
        source=f"{data_dict['path']}/images/train2017",
        conf=0.5,
        save=True,            # Sauvegarder les images annotées
-       project='runs/detect',
        name='predictions'
    )
    
@@ -1139,7 +1138,6 @@ Testons YOLO sur les **mêmes images de test** que ``SimpleBBoxRegressor`` (15 %
            source=str(img_path),
            conf=0.5,                   # ADAPTEZ : seuil de confiance
            save=True,
-           project='runs/detect',
            name='yolo_test_predictions',
            exist_ok=True               # un seul dossier (sinon un nouveau par image)
        )

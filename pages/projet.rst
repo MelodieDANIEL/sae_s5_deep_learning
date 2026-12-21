@@ -56,6 +56,31 @@ Téléchargez `jeu.py <projet/jeu.py>`_ et placez-le dans le même dossier que v
 
 .. slide::
 
+**L'écran du jeu**
+
+.. image:: projet/ecran.png
+    :alt: Capture du jeu annotée : repère x vers la droite et y vers le bas, position du fruit, hauteur d'arrivée, panier et actions
+    :align: center
+    :width: 380
+
+- **L'image** fait 320 × 320 pixels. L'origine (0, 0) est en haut à gauche : ``x`` augmente vers la droite et ``y`` vers le **bas**, comme pour les images du chapitre 4.
+- **Le fruit** est un disque de 12 pixels de rayon, et ``jeu.fruit()`` donne la position ``(x, y)`` de son centre. Au départ, il est en haut (``y = 20``), à un ``x`` tiré au hasard entre 100 et 220. Au niveau 2, la bombe tombe de la même façon.
+
+  - **Sur l'axe y**, le fruit tombe sous l'effet de la gravité : il part sans vitesse, puis tombe de plus en plus vite. Rappel : la gravité est une accélération, de 9,81 m/s² sur Terre. Dans le jeu, elle est en pixels et en images : à chaque image, la vitesse du fruit sur l'axe ``y`` augmente de ``GRAVITE`` pixels par image, une valeur entre 0,5 et 0,7 qui dépend de votre numéro.
+  - **Sur l'axe x**, il part avec une vitesse tirée au hasard, vers la gauche ou vers la droite. Le vent modifie un peu cette vitesse à chaque image, et le fruit rebondit sur les murs de gauche et de droite. Vous n'avez pas à calculer l'effet du vent : vos modèles l'apprennent à partir des données.
+
+- **Une partie** est une seule chute, d'environ 30 images : ``jeu.t`` va de 0 à ``jeu.duree``. Elle se termine quand le fruit atteint ``y = 300``, la hauteur du panier.
+- **Le panier** se déplace seulement sur l'axe ``x`` (de gauche à droite), en bas de l'écran. Il fait 44 pixels de large, et ``jeu.panier`` donne le ``x`` de son centre (160 au départ).
+- **Les actions** : à chaque image, vous choisissez une action, avec ``jeu.avancer(action)`` : ``0`` déplace le panier de 6 pixels vers la gauche, ``1`` le laisse sur place, ``2`` le déplace de 6 pixels vers la droite. Vous ne commandez donc ni ``y``, ni une position à atteindre : seulement le sens du déplacement, image par image. En 30 images, le panier parcourt au plus 180 pixels.
+
+  Dans le projet, vos modèles choisissent l'action de deux façons :
+
+  - **Étapes 1, 2, 4, 6 et 7** : le modèle prédit le ``x`` d'arrivée du fruit, puis ``aller_vers(x, jeu)`` (fourni par le jeu) le transforme en action 0, 1 ou 2.
+  - **Étapes 3 et 5** : le modèle prédit directement l'action 0, 1 ou 2.
+- **La partie est gagnée** si, à l'arrivée, le centre du fruit est à 22 pixels au plus du centre du panier. Au niveau 2, il faut aussi que la bombe ne tombe pas dans le panier.
+
+.. slide::
+
 **Ce que le jeu vous fournit**
 
 .. code-block:: python
@@ -69,7 +94,7 @@ Téléchargez `jeu.py <projet/jeu.py>`_ et placez-le dans le même dossier que v
     jeu.t                        # numéro de l'image actuelle (0 au départ)
     jeu.duree                    # numéro de la dernière image
     jeu.panier                   # position x du panier
-    jeu.vx0                      # vitesse horizontale du fruit au départ
+    jeu.vx0                      # vitesse du fruit sur l'axe x au départ
     jeu.fruit()                  # position (x, y) du fruit
     jeu.fruit(0)                 # position du fruit dans l'image 0
     jeu.image()                  # capture d'écran (image PIL de 320 x 320)
@@ -102,9 +127,8 @@ Le joueur ``suivre_le_fruit`` reste toujours sous le fruit, sans prévoir les re
 📏 Les règles
 ----------------------
 
-- Le projet est individuel. Faites un notebook par étape (``etape1.ipynb``, ``etape2.ipynb``…).
-- Vos modèles n'ont pas le droit d'utiliser ``jeu.duree``, ``action_professeur`` ou la position future du fruit **pendant une partie**. Ces informations servent seulement à créer les données d'entraînement.
-- À partir de l'étape 4, vos joueurs ne regardent que ``jeu.image()``, ``jeu.t`` et la position du panier.
+- **Le projet est individuel.** Faites un notebook par étape (``etape1.ipynb``, ``etape2.ipynb``…).
+- **Pendant une partie**, votre IA ne doit utiliser que le présent et le passé : les positions déjà affichées (``jeu.fruit(t)`` avec ``t`` au plus égal à ``jeu.t``), la vitesse de départ ``jeu.vx0``, la position du panier et ``jeu.t``. À partir de l'étape 4, elle trouve le fruit seulement dans les images (``jeu.image()``). Le jeu, lui, a déjà calculé toute la chute au départ. ``jeu.duree`` (le numéro de la dernière image), ``action_professeur`` (la bonne action) et ``jeu.fruit(t)`` ou ``jeu.image(t)`` avec ``t`` plus grand que ``jeu.t`` donnent donc la réponse. Utilisez-les seulement pour créer vos données d'entraînement.
 - Pour retrouver vos résultats d'une exécution à l'autre, fixez toutes les graines au début du notebook : ``torch.manual_seed(0)`` pour les poids des modèles, ``random.seed(0)`` si vous utilisez ``random``, et ``Jeu(niveau=1, graine=0)`` pour les parties.
 - Notez vos résultats et vos réponses aux questions dans les notebooks.
 
@@ -119,43 +143,57 @@ Le joueur ``suivre_le_fruit`` reste toujours sous le fruit, sans prévoir les re
 🍀 Étape 1 (chapitre 1) : une droite pour prédire l'arrivée
 ----------------------
 
-Si vous connaissez la vitesse du fruit au départ, pouvez-vous prévoir de combien il va se déplacer pendant sa chute ?
+Pour attraper le fruit, il suffit de savoir **où il va arriver** : ``aller_vers(x, jeu)`` déplace ensuite le panier vers cet endroit. Dans cette étape, vous prédisez le point d'arrivée avec le modèle le plus simple du chapitre 1 : une droite. On commence **sans les murs** : le fruit ne rebondit pas, et sa chute est plus facile à comprendre. Sans les murs, il peut sortir de l'écran : ce n'est pas grave, seul le calcul compte.
 
-**Objectif :** Apprendre les paramètres $$a$$ et $$b$$ de la droite $$deplacement = a \times vx + b$$, où $$vx$$ est la vitesse horizontale au départ et $$deplacement$$ est la différence entre le x d'arrivée et le x de départ.
+**Partie A : observer une chute, sans modèle**
+
+Avant de coder un modèle, regardez ce que fait le jeu.
+
+.. step::
+    1) Lancez un fruit sans les murs, depuis ``x0 = 160`` avec une vitesse de 5 : ``positions = lancer(160, 5, murs=False)``. Affichez le nombre de positions, la première et la dernière. Calculez le **déplacement** du fruit sur l'axe x pendant sa chute : ``positions[-1][0] - positions[0][0]``.
+
+.. step::
+    2) Recommencez avec les vitesses -10, -5, 0, 5 et 10, puis avec un autre ``x0``. De combien le déplacement change-t-il quand la vitesse augmente de 5 ? Et quand ``x0`` change ?
+
+Si le déplacement augmente toujours de la même quantité quand la vitesse augmente de 5, alors les points (vitesse, déplacement) sont alignés : ils suivent une **droite**, $$deplacement = a \times vx + b$$. Trouver $$a$$ et $$b$$, c'est le problème de l'exercice 2 du chapitre 1 : chercher la droite qui passe au mieux par des points. Ici, chaque chute donne un point.
+
+**Partie B : apprendre la droite**
+
+**Objectif :** Apprendre les paramètres $$a$$ et $$b$$ de la droite $$deplacement = a \times vx + b$$, où $$vx$$ est la vitesse du fruit sur l'axe x au départ et $$deplacement$$ est le déplacement du fruit sur l'axe x pendant sa chute : la différence entre le x d'arrivée et le x de départ.
 
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée 200 chutes **sans les murs**, avec ``lancer(x0, vx, murs=False)`` : ``x0`` au hasard entre 100 et 220, ``vx`` au hasard entre ``-VX_MAX`` et ``VX_MAX``. Gardez la vitesse et le déplacement de chaque chute dans deux tenseurs.
+    3) Crée les données : 200 chutes **sans les murs**. Pour chaque chute, tirez ``x0`` au hasard entre 100 et 220 et ``vx`` au hasard entre ``-VX_MAX`` et ``VX_MAX``, appelez ``lancer(x0, vx, murs=False)``, puis gardez ``vx`` et le déplacement. Rangez les 200 vitesses dans un tenseur ``vx`` et les 200 déplacements dans un tenseur ``deplacement`` : ce sont l'entrée et la sortie de votre modèle.
 
 .. step::
-    2) Affiche le déplacement en fonction de la vitesse dans un nuage de points.
+    4) Affiche le déplacement en fonction de la vitesse dans un nuage de points. Les points sont-ils alignés ?
 
 .. step::
-    3) Apprend $$a$$ et $$b$$ par descente de gradient avec la MSE, puis trace la droite obtenue sur le nuage de points.
+    5) Apprend $$a$$ et $$b$$ par descente de gradient avec la MSE, comme dans l'exercice 2 du chapitre 1 (``vx`` remplace ``x``, et ``deplacement`` remplace ``y_true``). Tracez la droite obtenue sur le nuage de points.
 
 .. step::
-    4) Calcule l'erreur moyenne en pixels (moyenne des valeurs absolues des écarts).
+    6) Calcule l'erreur moyenne en pixels : la moyenne des valeurs absolues des écarts entre le déplacement prédit et le vrai déplacement.
 
 .. step::
-    5) Recommence avec les murs (``murs=True``).
+    7) Recommence les consignes 3 à 6 avec les murs (``murs=True``). Les points sont-ils encore alignés ?
 
 .. step::
-    6) Fait jouer la droite apprise avec les murs : le joueur utilise ``jeu.fruit(0)`` et ``jeu.vx0`` pour prédire l'arrivée, puis ``aller_vers``. Affichez son score.
+    8) Fait jouer la droite apprise avec les murs. Au début de la partie, le joueur prédit le x d'arrivée : ``jeu.fruit(0)[0] + a * jeu.vx0 + b`` (le x de départ, plus le déplacement prédit). Il utilise ensuite ``aller_vers`` à chaque image. Affichez son score avec ``evaluer``.
 
 **Questions :**
 
 .. step::
-    7) Sans les murs, à quoi correspondent $$a$$ et $$b$$ dans votre jeu ?
+    9) Sans les murs, à quoi correspondent $$a$$ et $$b$$ dans votre jeu ?
 
 .. step::
-    8) Pourquoi aucune droite ne peut-elle convenir avec les murs ?
+    10) Pourquoi aucune droite ne peut-elle convenir avec les murs ?
 
 .. step::
-    9) Choisissez deux chutes de vos données et calculez à la main la première mise à jour de $$a$$ et de $$b$$, en partant de $$a = 0$$ et $$b = 0$$. Vérifiez votre calcul avec PyTorch.
+    11) Choisissez deux chutes de vos données et calculez à la main la première mise à jour de $$a$$ et de $$b$$, en partant de $$a = 0$$ et $$b = 0$$. Vérifiez votre calcul avec PyTorch.
 
 .. step::
-    10) Multipliez votre learning rate par 10. Que se passe-t-il, et pourquoi ?
+    12) Multipliez votre learning rate par 10. Que se passe-t-il, et pourquoi ?
 
 **Astuce :**
 
@@ -163,7 +201,7 @@ Si vous connaissez la vitesse du fruit au départ, pouvez-vous prévoir de combi
     .. discoverList::
         1. La boucle d'entraînement est celle de l'exercice 2 du chapitre 1
         2. Les vitesses vont de -16 à 16 : si la loss devient ``nan``, votre learning rate est trop grand. Essayez 0.005
-        3. Pour la question 7, affichez les positions d'une chute image par image, puis celles d'un fruit lancé avec une vitesse nulle : ``lancer(160, 0, murs=False)``
+        3. Pour la question 9, comptez les images d'une chute, et reprenez le déplacement du fruit lancé avec une vitesse nulle (consigne 2)
 
 **Résultat attendu :** avec ``NUMERO = 0`` (vos valeurs seront différentes), 2000 epochs et un learning rate de 0.005
 
@@ -313,7 +351,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée 8000 situations de jeu au hasard. Pour chacune, les 4 entrées sont le déplacement horizontal du fruit depuis l'image précédente, son x, son y et la position du panier. Le label est ``action_professeur(jeu)``.
+    1) Crée 8000 situations de jeu au hasard. Pour chacune, les 4 entrées sont le déplacement du fruit sur l'axe x depuis l'image précédente, son x, son y et la position du panier. Le label est ``action_professeur(jeu)``.
 
     .. code-block:: python
 
@@ -712,6 +750,13 @@ Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-
 
 📬 À rendre
 ----------------------
+
+📅 **Date de rendu : vendredi 15 janvier 2027 à 12 h**
+
+📝 **Évaluation** (note finale sur 20) :
+
+- le projet : 4 points ;
+- le DS : 16 points.
 
 À déposer sur Moodle, un dépôt par étudiant :
 

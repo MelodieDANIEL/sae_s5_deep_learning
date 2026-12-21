@@ -28,8 +28,11 @@ DEMI_PANIER = 22      # moitié de la largeur du panier
 VITESSE_PANIER = 6    # déplacement du panier à chaque image
 VX_MAX = 16           # vitesse horizontale maximale au départ
 
-FRUITS = [(210, 40, 40), (240, 140, 20), (235, 215, 40), (150, 60, 170)]
-COULEUR_FRUIT = FRUITS[NUMERO % 4]
+# 8 couleurs RGB possibles pour le fruit :
+# rouge, orange, jaune, violet, rose, blanc, bleu, turquoise
+FRUITS = [(210, 40, 40), (240, 140, 20), (235, 215, 40), (150, 60, 170),
+          (240, 110, 180), (245, 245, 245), (40, 70, 200), (20, 170, 170)]
+COULEUR_FRUIT = FRUITS[NUMERO % len(FRUITS)]
 COULEUR_BOMBE = (30, 30, 30)
 
 
@@ -72,7 +75,7 @@ class Jeu:
         self._bombe = None
         self._couleur = COULEUR_FRUIT
         if self.niveau == 2:
-            self._couleur = FRUITS[self.hasard.integers(4)]
+            self._couleur = FRUITS[self.hasard.integers(len(FRUITS))]
             # La bombe arrive toujours assez loin du fruit pour pouvoir l'éviter
             while (self._bombe is None
                    or abs(self._bombe[-1][0] - self._fruit[-1][0]) < 4 * DEMI_PANIER):
