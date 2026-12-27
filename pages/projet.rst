@@ -155,7 +155,7 @@ Avant de coder un modèle, regardez ce que fait le jeu.
 .. step::
     2) Recommencez avec les vitesses -10, -5, 0, 5 et 10, puis avec un autre ``x0``. De combien le déplacement change-t-il quand la vitesse augmente de 5 ? Et quand ``x0`` change ?
 
-Si le déplacement augmente toujours de la même quantité quand la vitesse augmente de 5, alors les points (vitesse, déplacement) sont alignés : ils suivent une **droite**, $$deplacement = a \times vx + b$$. Trouver $$a$$ et $$b$$, c'est le problème de l'exercice 2 du chapitre 1 : chercher la droite qui passe au mieux par des points. Ici, chaque chute donne un point.
+Si le déplacement augmente toujours de la même quantité quand la vitesse augmente de 5, alors les points (vitesse, déplacement) sont alignés : ils suivent une **droite**, $$deplacement = a \times vx + b$$.
 
 **Partie B : apprendre la droite**
 
@@ -164,13 +164,13 @@ Si le déplacement augmente toujours de la même quantité quand la vitesse augm
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    3) Crée les données : 200 chutes **sans les murs**. Pour chaque chute, tirez ``x0`` au hasard entre 100 et 220 et ``vx`` au hasard entre ``-VX_MAX`` et ``VX_MAX``, appelez ``lancer(x0, vx, murs=False)``, puis gardez ``vx`` et le déplacement. Rangez les 200 vitesses dans un tenseur ``vx`` et les 200 déplacements dans un tenseur ``deplacement`` : ce sont l'entrée et la sortie de votre modèle.
+    3) Crée les données : 200 chutes **sans les murs**. Pour chaque chute, tirez ``x0`` au hasard entre 100 et 220 et ``vx`` au hasard entre ``-VX_MAX`` et ``VX_MAX``, appelez ``lancer(x0, vx, murs=False)``, puis gardez ``vx`` et le déplacement.
 
 .. step::
     4) Affiche le déplacement en fonction de la vitesse dans un nuage de points. Les points sont-ils alignés ?
 
 .. step::
-    5) Apprend $$a$$ et $$b$$ par descente de gradient avec la MSE, comme dans l'exercice 2 du chapitre 1 (``vx`` remplace ``x``, et ``deplacement`` remplace ``y_true``). Tracez la droite obtenue sur le nuage de points.
+    5) Apprend $$a$$ et $$b$$ par descente de gradient avec la MSE. Tracez la droite obtenue sur le nuage de points.
 
 .. step::
     6) Calcule l'erreur moyenne en pixels : la moyenne des valeurs absolues des écarts entre le déplacement prédit et le vrai déplacement.
@@ -190,7 +190,13 @@ Si le déplacement augmente toujours de la même quantité quand la vitesse augm
     10) Pourquoi aucune droite ne peut-elle convenir avec les murs ?
 
 .. step::
-    11) Choisissez deux chutes de vos données et calculez à la main la première mise à jour de $$a$$ et de $$b$$, en partant de $$a = 0$$ et $$b = 0$$. Vérifiez votre calcul avec PyTorch.
+    11) Le but de cette question est de comprendre ce que fait PyTorch à chaque epoch, quand il calcule les gradients et que vous mettez à jour $$a$$ et $$b$$. Refaites ce calcul à la main, une seule fois et avec seulement deux chutes :
+
+    - Choisissez deux chutes **sans les murs** et notez leur vitesse et leur déplacement.
+    - Avec $$a = 0$$ et $$b = 0$$, calculez le déplacement prédit par la droite pour chaque chute, puis l'écart entre cette prédiction et le vrai déplacement.
+    - Calculez la dérivée de la MSE par rapport à $$a$$, puis par rapport à $$b$$.
+    - Avec votre learning rate, calculez les nouvelles valeurs de $$a$$ et de $$b$$.
+    - Vérifiez avec PyTorch : lancez une seule epoch sur ces deux chutes, en partant de $$a = 0$$ et $$b = 0$$. Vous devez trouver les mêmes valeurs.
 
 .. step::
     12) Multipliez votre learning rate par 10. Que se passe-t-il, et pourquoi ?
