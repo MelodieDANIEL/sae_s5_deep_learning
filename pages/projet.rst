@@ -26,7 +26,7 @@ Le projet avance avec le cours : à la fin de chaque chapitre, vous savez faire 
 
 - **Étape 1** (chapitre 1) : prédire où le fruit arrive avec une droite.
 - **Étape 2** (chapitre 2) : faire mieux avec un MLP.
-- **Étape 3** (chapitre 3) : choisir la bonne action avec un modèle de classification.
+- **Étape 3** (chapitre 3) : garder le meilleur MLP, puis choisir la bonne action avec un modèle de classification.
 - **Étape 4** (chapitre 4) : lire les images du jeu et les préparer.
 - **Étape 5** (chapitre 5) : jouer avec un CNN qui regarde l'écran.
 - **Étape 6** (chapitre 6) : détecter le fruit au niveau 2, avec votre propre CNN puis avec YOLO.
@@ -75,8 +75,8 @@ Téléchargez `jeu.py <projet/jeu.py>`_ et placez-le dans le même dossier que v
 
   Dans le projet, vos modèles choisissent l'action de deux façons :
 
-  - **Étapes 1, 2, 4, 6 et 7** : le modèle prédit le ``x`` d'arrivée du fruit, puis ``aller_vers(x, jeu)`` (fourni par le jeu) le transforme en action 0, 1 ou 2.
-  - **Étapes 3 et 5** : le modèle prédit directement l'action 0, 1 ou 2.
+  - **Étapes 1, 2, 3 (partie A), 4, 6 et 7** : le modèle prédit le ``x`` d'arrivée du fruit, puis ``aller_vers(x, jeu)`` (fourni par le jeu) le transforme en action 0, 1 ou 2.
+  - **Étapes 3 (partie B) et 5** : le modèle prédit directement l'action 0, 1 ou 2.
 - **La partie est gagnée** si, à l'arrivée, le centre du fruit est à 22 pixels au plus du centre du panier. Au niveau 2, il faut aussi que la bombe ne tombe pas dans le panier.
 
 .. slide::
@@ -219,58 +219,31 @@ Si le déplacement augmente toujours de la même quantité quand la vitesse augm
 ⚖️ Étape 2 (chapitre 2) : un MLP qui comprend les rebonds
 ----------------------
 
-La droite échoue dès qu'il y a des murs. De plus, elle utilise la vitesse du fruit, alors qu'un joueur ne voit que des positions à l'écran. Vous allez donc prédire l'arrivée à partir de deux positions : celle du départ, et celle de l'image 5.
+La droite échoue dès qu'il y a des murs. De plus, elle utilise la vitesse du fruit, alors qu'un joueur ne voit que des positions à l'écran. Vous allez donc prédire l'arrivée à partir de deux positions : celle du départ, et celle de l'image 5. Une seule position ne dit pas si le fruit va à gauche ou à droite. Avec deux positions, le modèle peut retrouver sa vitesse.
+
+**Partie A : prédire l'arrivée avec un MLP**
 
 **Objectif :** Entraîner un MLP qui prédit le x d'arrivée à partir du x du fruit dans l'image 0 et dans l'image 5.
-
-Cette étape utilise deux idées des chapitres 2 (section 7.3) et 3 (section 3.3) :
-
-- **Le jeu de validation** : des données que le modèle ne voit jamais pendant l'entraînement. À la fin de chaque epoch, on calcule la loss sur ces données, sans mettre à jour les poids. On sait ainsi si le modèle réussit aussi sur des chutes nouvelles.
-- **Les meilleurs poids** : la dernière epoch n'est pas toujours la meilleure. On garde donc une copie des poids chaque fois que la validation loss atteint un nouveau minimum.
-
-.. slide::
-
-**Garder les meilleurs poids**
-
-.. code-block:: python
-
-    import copy
-
-    best_val_loss = float('inf')
-    for epoch in range(n_epochs):
-        ...                                  # une epoch d'entraînement
-
-        with torch.no_grad():                # pas de gradient en validation
-            val_loss = criterion(mlp(X_val), y_val).item()
-        if val_loss < best_val_loss:
-            best_val_loss = val_loss
-            best_weights = copy.deepcopy(mlp.state_dict())
-
-    mlp.load_state_dict(best_weights)        # on recharge les meilleurs poids
-
-``mlp.state_dict()`` contient tous les poids du modèle. ⚠️ N'oubliez pas ``copy.deepcopy`` : sans cette copie, ``best_weights`` continuerait de changer pendant l'entraînement, et vous garderiez les poids de la dernière epoch.
-
-.. slide::
 
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée 2000 chutes avec les murs pour l'entraînement et 400 pour la validation. Entrées : ``positions[0][0]`` et ``positions[5][0]``. Sortie à prédire : ``positions[-1][0]``.
+    1) Crée 2000 chutes avec les murs pour l'entraînement et 400 autres pour la validation (section 7.3) : le modèle ne s'entraîne jamais sur ces 400 chutes. Pour chaque chute, tirez ``x0`` et ``vx`` au hasard comme à l'étape 1, puis appelez ``positions = lancer(x0, vx)``. Entrées : ``positions[0][0]`` et ``positions[5][0]``. Sortie à prédire : ``positions[-1][0]``.
 
 .. step::
-    2) Standardise les entrées et la sortie, avec la moyenne et l'écart-type des données d'entraînement.
+    2) Standardise les entrées et la sortie, avec la moyenne et l'écart-type des données d'entraînement. Utilisez la même moyenne et le même écart-type pour la validation. Le modèle prédit alors une valeur standardisée : il faudra la reconvertir en pixels aux consignes 4, 5 et 6.
 
 .. step::
-    3) Entraîne un MLP avec deux couches cachées de 64 neurones, et garde les poids de l'epoch qui a la plus petite validation loss.
+    3) Entraîne un MLP avec deux couches cachées de 64 neurones sur les 2000 chutes, et trace la loss.
 
 .. step::
-    4) Trace la train loss et la validation loss, puis calcule l'erreur moyenne en pixels sur la validation.
+    4) Une fois l'entraînement terminé, calcule l'erreur moyenne en pixels sur les 2000 chutes d'entraînement, puis sur les 400 chutes de validation.
 
 .. step::
-    5) Recommence avec seulement 50 chutes pour l'entraînement.
+    5) Trace les données et la prédiction du MLP, comme pour la droite à l'étape 1. L'arrivée dépend aussi de ``x0`` : pour obtenir une courbe, lancez 200 chutes qui partent toutes de ``x0 = 160``, avec des vitesses régulièrement espacées entre ``-VX_MAX`` et ``VX_MAX``. Affichez le vrai x d'arrivée en fonction de la vitesse dans un nuage de points, puis tracez par-dessus le x d'arrivée prédit par le MLP.
 
 .. step::
-    6) Fait jouer le MLP : le panier attend l'image 5, prédit l'arrivée, puis y va. Affichez son score et enregistrez un GIF.
+    6) Fait jouer le MLP : le panier attend l'image 5, puis va vers l'arrivée prédite. Écrivez une fonction qui reçoit ``jeu`` et renvoie une action : ``1`` (rester sur place) tant que ``jeu.t`` est plus petit que 5, puis l'action donnée par ``aller_vers`` avec l'arrivée prédite. Affichez son score avec ``evaluer`` et enregistrez un GIF avec ``filmer``.
 
 **Questions :**
 
@@ -278,7 +251,7 @@ Cette étape utilise deux idées des chapitres 2 (section 7.3) et 3 (section 3.3
     7) Pourquoi le MLP réussit-il là où la droite échoue ?
 
 .. step::
-    8) Comparez les courbes obtenues avec 50 et 2000 chutes. Dans quel cas y a-t-il de l'overfitting, et comment le voyez-vous ?
+    8) Comparez les deux erreurs de la consigne 4. Le modèle généralise-t-il ?
 
 .. step::
     9) Combien de paramètres votre MLP a-t-il ? Détaillez le calcul, puis vérifiez-le avec ``torchsummary``.
@@ -290,15 +263,20 @@ Cette étape utilise deux idées des chapitres 2 (section 7.3) et 3 (section 3.3
 
 .. spoiler::
     .. discoverList::
-        1. La standardisation et l'entraînement d'un MLP sont dans la section 6.6 du chapitre 2, l'early stopping dans la section 7.4
+        1. La standardisation et l'entraînement d'un MLP sont dans la section 6.6 du chapitre 2, le suivi de la loss dans la section 7.1
         2. Le modèle prédit une valeur standardisée : multipliez par l'écart-type et ajoutez la moyenne pour revenir en pixels
-        3. Rangez la prédiction dans une fonction ``predire_arrivee(x_0, x_5)`` qui renvoie des pixels : vous en aurez besoin aux étapes 4 et 6
-        4. Sauvegardez votre modèle avec ``torch.save(mlp.state_dict(), "mlp_arrivee.pth")``, et gardez aussi les moyennes et les écarts-types
+        3. Rangez la prédiction dans une fonction ``predire_arrivee(x_0, x_5)`` qui renvoie des pixels : vous en aurez besoin aux étapes 3, 4 et 6
+        4. Pour la question 9, installez ``torchsummary`` avec ``uv add torch-summary``. Ensuite, ``from torchsummary import summary`` puis ``summary(mlp, (2,), device="cpu")`` : le 2 est le nombre d'entrées
 
 **Résultat attendu :** avec ``NUMERO = 0``, 2000 epochs, l'optimiseur Adam et un learning rate de 0.005
 
-- 2000 chutes : erreur moyenne d'environ 1 pixel, score de 100 %
-- 50 chutes : erreur moyenne d'environ 7 pixels, score de 94 %
+- Erreur moyenne d'environ 1 pixel sur l'entraînement et sur la validation, score de 100 %
+- Pour les chutes qui partent de ``x0 = 160``, la courbe du MLP suit les points, même après les rebonds :
+
+.. image:: projet/mlp_courbe.png
+    :alt: Nuage de points du x d'arrivée en fonction de la vitesse de départ, avec la courbe prédite par le MLP
+    :align: center
+    :width: 600
 
 .. slide::
 
@@ -312,7 +290,7 @@ Votre IA attend l'image 5 pour prédire l'arrivée. En partant plus tôt, le pan
     1) Range l'entraînement de la partie A dans une fonction ``entrainer_mlp(k)``, où la deuxième entrée est le x du fruit dans l'image ``k`` au lieu de l'image 5.
 
 .. step::
-    2) Entraîne un MLP pour chaque valeur de ``k`` parmi 1, 2, 3, 5, 8, 10, 12, 15 et 20, et garde pour chacun l'erreur moyenne sur la validation.
+    2) Entraîne un MLP pour chaque valeur de ``k`` parmi 1, 2, 3, 5, 8, 10, 12, 15 et 20, et garde pour chacun l'erreur moyenne sur 400 chutes de validation.
 
 .. step::
     3) Fait jouer chaque MLP : le panier attend l'image ``k``, puis part.
@@ -341,14 +319,80 @@ Votre IA attend l'image 5 pour prédire l'arrivée. En partant plus tôt, le pan
 
 **Résultat attendu de la partie B :** avec ``NUMERO = 0``
 
-- Jusqu'à l'image 5 : erreur moyenne d'environ 1 pixel, score de 100 %
-- Image 8 : erreur moyenne d'environ 5 pixels, score d'environ 93 %
-- Image 15 : erreur moyenne d'environ 50 pixels, score d'environ 27 %
+- Jusqu'à l'image 5 : erreur moyenne de 1 à 4 pixels, score de 100 %
+- Image 8 : erreur moyenne d'environ 9 pixels, score d'environ 95 %
+- Image 15 : erreur moyenne d'environ 50 pixels, score d'environ 29 %
 
 .. slide::
 
 ⚖️ Étape 3 (chapitre 3) : choisir la bonne action
 ----------------------
+
+**Partie A : garder le meilleur MLP**
+
+À l'étape 2, vous avez gardé les poids de la dernière epoch. Or la loss ne descend pas toujours régulièrement : elle peut remonter d'un coup, et la dernière epoch n'est pas forcément la meilleure.
+
+**Objectif :** Améliorer l'entraînement du MLP de l'étape 2, puis le sauvegarder pour la suite du projet.
+
+Cette partie utilise deux idées du chapitre 3 :
+
+- **La validation à chaque epoch** (section 3.2) : à la fin de chaque epoch, on calcule la loss sur les données de validation, sans mettre à jour les poids.
+- **Les meilleurs poids** (section 3.3) : on garde une copie des poids chaque fois que la validation loss atteint un nouveau minimum.
+
+.. slide::
+
+**Garder les meilleurs poids**
+
+.. code-block:: python
+
+    import copy
+
+    best_val_loss = float('inf')
+    for epoch in range(n_epochs):
+        ...                                  # une epoch d'entraînement
+
+        with torch.no_grad():                # pas de gradient en validation
+            val_loss = criterion(mlp(X_val), y_val).item()
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            best_weights = copy.deepcopy(mlp.state_dict())
+
+    mlp.load_state_dict(best_weights)        # on recharge les meilleurs poids
+
+``mlp.state_dict()`` contient tous les poids du modèle. ⚠️ N'oubliez pas ``copy.deepcopy`` : sans cette copie, ``best_weights`` continuerait de changer pendant l'entraînement, et vous garderiez les poids de la dernière epoch.
+
+.. slide::
+
+**Consigne :** Écrire un programme qui :
+
+.. step::
+    1) Reprend les données, la standardisation et le MLP de l'étape 2 (partie A), calcule la validation loss à chaque epoch et garde les poids de l'epoch qui a la plus petite validation loss.
+
+.. step::
+    2) Trace la train loss et la validation loss, puis calcule l'erreur moyenne en pixels sur la validation.
+
+.. step::
+    3) Recommence avec seulement 50 chutes pour l'entraînement, et les mêmes 400 chutes de validation.
+
+.. step::
+    4) Fait jouer les deux MLP, comme à l'étape 2, et affiche leurs scores.
+
+.. step::
+    5) Sauvegarde le MLP entraîné avec 2000 chutes : ``torch.save(mlp.state_dict(), "mlp_arrivee.pth")``. Sauvegardez aussi les moyennes et les écarts-types : sans eux, le modèle est inutilisable. Vous utiliserez ce MLP aux étapes 4, 6 et 7.
+
+**Question :**
+
+.. step::
+    6) Comparez les courbes obtenues avec 50 et 2000 chutes. Dans quel cas y a-t-il de l'overfitting, et comment le voyez-vous ?
+
+**Résultat attendu de la partie A :** avec ``NUMERO = 0`` et les mêmes réglages qu'à l'étape 2
+
+- 2000 chutes : erreur moyenne d'environ 1 pixel, score de 100 %
+- 50 chutes : erreur moyenne d'environ 7 pixels, score de 94 %
+
+.. slide::
+
+**Partie B : imiter le professeur**
 
 Jusqu'ici, votre programme prédit une position, puis une règle écrite à la main déplace le panier. Un modèle peut-il apprendre directement quoi faire, en imitant un bon joueur ?
 
@@ -372,7 +416,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
     2) Range ces données dans une classe ``SituationsDataset`` qui hérite de ``Dataset``, les sépare en train (70 %), validation (15 %) et test (15 %), et crée les trois ``DataLoader``.
 
 .. step::
-    3) Entraîne un MLP à 3 sorties avec ``nn.CrossEntropyLoss``, et garde les poids de l'epoch qui a la plus petite validation loss, comme à l'étape 2.
+    3) Entraîne un MLP à 3 sorties avec ``nn.CrossEntropyLoss``, et garde les poids de l'epoch qui a la plus petite validation loss, comme dans la partie A.
 
 .. step::
     4) Affiche l'accuracy, la matrice de confusion, la précision et le rappel de chaque classe sur le test set.
@@ -380,7 +424,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 .. step::
     5) Fait jouer le modèle et affiche son score.
 
-**Questions :**
+**Questions Partie B :**
 
 .. step::
     6) Pourquoi est-ce un problème de classification, alors que l'étape 2 était une régression ?
@@ -394,7 +438,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 .. step::
     9) Affichez quelques situations où le modèle se trompe. Qu'ont-elles en commun ?
 
-**Astuce :**
+**Astuce Partie B :**
 
 .. spoiler::
     .. discoverList::
@@ -402,7 +446,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
         2. Dans l'image 0, il n'y a pas d'image précédente : le joueur peut simplement rester sur place
         3. Pour les questions 8 et 9, regardez la hauteur du fruit et l'écart entre le panier et le point d'arrivée. Filmez aussi une partie
 
-**Résultat attendu :** avec ``NUMERO = 0``, 40 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
+**Résultat attendu de la partie B :** avec ``NUMERO = 0``, 40 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
 
 - Accuracy d'environ 97 % sur le test set, et un score de 99 % ou plus
 
@@ -413,7 +457,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 
 À partir de maintenant, votre IA ne reçoit plus les positions : elle doit tout lire dans les images. Au niveau 1, le fruit a toujours la même couleur et le fond ne change jamais. Peut-on s'en sortir sans apprentissage ?
 
-**Objectif :** Trouver le fruit avec sa couleur, puis préparer les images pour un CNN.
+**Objectif :** Trouver le fruit avec sa couleur, puis préparer les images pour le modèle de l'étape 5.
 
 **Partie A : trouver le fruit avec un masque**
 
@@ -429,7 +473,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
     3) Mesure l'erreur moyenne en pixels sur 200 situations au hasard du niveau 1, puis du niveau 2.
 
 .. step::
-    4) Fait jouer cette fonction avec le MLP de l'étape 2, aux niveaux 1 et 2 :
+    4) Fait jouer cette fonction avec le MLP sauvegardé à l'étape 3 (partie A), aux niveaux 1 et 2 :
 
     .. code-block:: python
 
@@ -449,7 +493,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 
 .. slide::
 
-**Partie B : préparer les images pour un CNN**
+**Partie B : préparer les images pour un modèle**
 
 **Consigne :** Écrire un programme qui :
 
@@ -468,7 +512,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
     8) Pourquoi le masque marche-t-il au niveau 1 et pas au niveau 2 ? Montrez-le en affichant un masque qui se trompe.
 
 .. step::
-    9) Pourquoi faut-il donner deux images au CNN, et pas une seule ?
+    9) Pourquoi faut-il donner deux images au modèle, et pas une seule ?
 
 .. step::
     10) Vous voulez augmenter vos données avec un miroir horizontal. Que devient le label « gauche » ? L'image miroir respecte-t-elle encore la physique de votre jeu ?
@@ -592,7 +636,7 @@ Votre CNN échoue au niveau 2, car il n'a jamais vu ces images. Que se passe-t-i
 🌶️ Étape 6 (chapitre 6) : gagner au niveau 2
 ----------------------
 
-Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les fruits aussi, et il ne faut pas confondre le fruit avec la bombe. La solution : un détecteur qui trouve le fruit dans l'image, puis votre MLP de l'étape 2 qui prédit son arrivée.
+Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les fruits aussi, et il ne faut pas confondre le fruit avec la bombe. La solution : un détecteur qui trouve le fruit dans l'image, puis votre MLP de l'étape 3 (partie A) qui prédit son arrivée.
 
 **Objectif :** Créer un détecteur avec votre propre CNN, le comparer à YOLO et gagner au niveau 2.
 
@@ -707,7 +751,7 @@ Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-
         print(jeu_voisin.evaluer(mon_joueur))         # votre joueur dans l'autre jeu
 
 .. step::
-    2) Fait jouer votre MLP de l'étape 2 dans l'autre jeu, sans le réentraîner. Affichez son erreur moyenne en pixels et son score.
+    2) Fait jouer votre MLP de l'étape 3 (partie A) dans l'autre jeu, sans le réentraîner. Affichez son erreur moyenne en pixels et son score.
 
 .. step::
     3) Crée 20 chutes de l'autre jeu et entraîne un **nouveau** MLP avec ces 20 chutes seulement.
