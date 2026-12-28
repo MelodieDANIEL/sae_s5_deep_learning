@@ -566,19 +566,19 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée un ``Dataset`` de 8000 situations du niveau 1 : l'entrée est ``deux_images(jeu)`` et le label est ``action_professeur(jeu)``. Séparez-le en train, validation et test comme à l'étape 3.
+    1) Crée un ``Dataset`` de 8000 situations du niveau 1 : l'entrée est ``deux_images(jeu)`` et le label est ``action_professeur(jeu)``. Séparez-le en train, validation et test comme à l'étape 3. Reprenez ``situation_au_hasard`` (étape 3) et ``deux_images`` (étape 4), avec la même moyenne et le même écart-type. N'ajoutez pas de miroir horizontal : il change la bonne action (étape 4, question 10).
 
 .. step::
-    2) Définit un CNN avec trois blocs convolution + ReLU + MaxPool, suivis d'un bloc de classification à 3 sorties.
+    2) Définit un CNN avec trois blocs convolution + ReLU + MaxPool, suivis d'un bloc de classification à 3 sorties. Utilisez 16, 32 et 32 filtres de taille 3 × 3 avec ``padding=1``, puis une couche cachée de 64 neurones.
 
 .. step::
-    3) Entraîne le CNN, garde les poids de l'epoch qui a la plus petite validation loss et les sauvegarde dans un fichier.
+    3) Entraîne le CNN, garde les poids de l'epoch qui a la plus petite validation loss et les sauvegarde dans un fichier. Utilisez ``nn.CrossEntropyLoss`` et tracez la train loss et la validation loss, comme à l'étape 3.
 
 .. step::
     4) Affiche l'accuracy et la matrice de confusion sur le test set.
 
 .. step::
-    5) Fait jouer le CNN au niveau 1, puis au niveau 2. Affichez les deux scores et enregistrez un GIF de chaque niveau.
+    5) Fait jouer le CNN au niveau 1, puis au niveau 2. Écrivez une fonction qui reçoit ``jeu`` et renvoie ``1`` à l'image 0. Ensuite, elle donne ``deux_images(jeu)`` au CNN et renvoie l'action qui a le plus grand score (``argmax``). Affichez les deux scores et enregistrez un GIF de chaque niveau.
 
 **Questions :**
 
@@ -594,6 +594,9 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 .. step::
     9) Que devient le score au niveau 2 ? Expliquez pourquoi, et proposez une solution.
 
+.. step::
+    10) Testez d'autres architectures, avec les mêmes données et les mêmes réglages. Changez d'abord le nombre de filtres (par exemple 8, 16 et 16, puis 32, 64 et 64), puis le nombre de blocs de convolution (2, puis 4). Ne changez qu'une seule chose à la fois. Pour chaque CNN, notez le nombre de paramètres, l'accuracy sur le test set et le score au niveau 1. Un CNN qui a plus de paramètres est-il toujours meilleur ?
+
 **Astuce :**
 
 .. spoiler::
@@ -603,6 +606,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
         3. Pendant une partie, il faut ajouter la dimension du batch avec ``unsqueeze(0)``, et utiliser ``model.eval()`` et ``torch.no_grad()``
         4. Dans l'image 0, il n'y a pas d'image précédente : le joueur reste sur place, comme à l'étape 3. Attention, ``jeu.image(-1)`` ne provoque pas d'erreur, mais montre la dernière image de la partie, donc l'arrivée du fruit : ce serait tricher
         5. Pour la question 9, comparez les images vues pendant l'entraînement avec celles du niveau 2
+        6. Pour la question 10, la taille d'entrée de la première ``nn.Linear`` dépend du nombre de blocs : chaque ``MaxPool2d(2)`` divise la hauteur et la largeur par 2 (chapitre 5, section 3.4)
 
 **Résultat attendu :** avec ``NUMERO = 0``, 15 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
 
@@ -618,7 +622,7 @@ Votre CNN échoue au niveau 2, car il n'a jamais vu ces images. Que se passe-t-i
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée un nouveau ``Dataset`` de 8000 situations, la moitié au niveau 1 et l'autre moitié au niveau 2. Cette fois, gardez les images en couleur : l'entrée a donc la forme ``[6, 64, 64]``.
+    1) Crée un nouveau ``Dataset`` de 8000 situations, la moitié au niveau 1 et l'autre moitié au niveau 2. Cette fois, gardez les images en couleur : l'entrée a donc la forme ``[6, 64, 64]``. Reprenez la transformation de l'étape 4 sans le passage en niveaux de gris. Dans ``Normalize``, donnez une moyenne et un écart-type par canal (R, G, B), calculés sur les images d'entraînement.
 
 .. step::
     2) Entraîne le même CNN qu'à la partie A, en adaptant seulement la première couche.
@@ -650,8 +654,8 @@ Votre CNN échoue au niveau 2, car il n'a jamais vu ces images. Que se passe-t-i
 
 **Résultat attendu de la partie B :** avec ``NUMERO = 0`` et les mêmes réglages que dans la partie A
 
-- Accuracy d'environ 90 % sur les situations du niveau 1 et 76 % sur celles du niveau 2
-- Score entre 80 et 95 % au niveau 1, et d'environ 30 % au niveau 2
+- Accuracy d'environ 90 % sur les situations du niveau 1, et entre 70 et 82 % sur celles du niveau 2
+- Score entre 80 et 95 % au niveau 1, et entre 25 et 45 % au niveau 2. Ces résultats changent beaucoup d'un entraînement à l'autre
 
 .. slide::
 
