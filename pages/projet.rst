@@ -228,7 +228,7 @@ La droite échoue dès qu'il y a des murs. De plus, elle utilise la vitesse du f
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée 2000 chutes avec les murs pour l'entraînement et 400 autres pour la validation (section 7.3) : le modèle ne s'entraîne jamais sur ces 400 chutes. Pour chaque chute, tirez ``x0`` et ``vx`` au hasard comme à l'étape 1, puis appelez ``positions = lancer(x0, vx)``. Entrées : ``positions[0][0]`` et ``positions[5][0]``. Sortie à prédire : ``positions[-1][0]``.
+    1) Crée 2000 chutes avec les murs pour l'entraînement et 400 autres pour la validation (section 7.3) : le modèle ne s'entraîne jamais sur ces 400 chutes. Pour chaque chute, tirez ``x0`` et ``vx`` au hasard comme à l'étape 1, puis appelez ``positions = lancer(x0, vx)``. Entrées : ``positions[0][0]`` et ``positions[5][0]``. Sortie à prédire : ``positions[-1][0]``. Rangez les entrées dans un tenseur ``X`` de taille (2000, 2) et les sorties dans un tenseur ``y`` de taille (2000, 1) : une ligne par chute.
 
 .. step::
     2) Standardise les entrées et la sortie, avec la moyenne et l'écart-type des données d'entraînement. Utilisez la même moyenne et le même écart-type pour la validation. Le modèle prédit alors une valeur standardisée : il faudra la reconvertir en pixels aux consignes 4, 5 et 6.
@@ -352,7 +352,7 @@ Cette partie utilise deux idées du chapitre 3 :
         ...                                  # une epoch d'entraînement
 
         with torch.no_grad():                # pas de gradient en validation
-            val_loss = criterion(mlp(X_val), y_val).item()
+            val_loss = criterion(mlp(X_val), y_val).item()   # valeurs standardisées
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_weights = copy.deepcopy(mlp.state_dict())
@@ -372,18 +372,30 @@ Cette partie utilise deux idées du chapitre 3 :
     2) Trace la train loss et la validation loss, puis calcule l'erreur moyenne en pixels sur la validation.
 
 .. step::
-    3) Recommence avec seulement 50 chutes pour l'entraînement, et les mêmes 400 chutes de validation.
+    3) Recommence avec seulement 50 chutes pour l'entraînement, et les mêmes 400 chutes de validation. Créez 50 nouvelles chutes et recalculez les moyennes et les écarts-types sur ces 50 chutes. Tracez ensuite la courbe de chaque MLP sur les chutes qui partent de ``x0 = 160``, comme à la consigne 5 de l'étape 2 (partie A).
 
 .. step::
     4) Fait jouer les deux MLP, comme à l'étape 2, et affiche leurs scores.
 
 .. step::
-    5) Sauvegarde le MLP entraîné avec 2000 chutes : ``torch.save(mlp.state_dict(), "mlp_arrivee.pth")``. Sauvegardez aussi les moyennes et les écarts-types : sans eux, le modèle est inutilisable. Vous utiliserez ce MLP aux étapes 4, 6 et 7.
+    5) Sauvegarde le MLP entraîné avec 2000 chutes, ainsi que les moyennes et les écarts-types : sans eux, le modèle est inutilisable. Vous utiliserez ce MLP aux étapes 4, 6 et 7.
+
+    .. code-block:: python
+
+        # Sauvegarder
+        torch.save(mlp.state_dict(), "mlp_arrivee.pth")
+        torch.save({"X_mean": X_mean, "X_std": X_std,
+                    "y_mean": y_mean, "y_std": y_std}, "normalisation.pth")
+
+        # Dans un autre notebook : recréer un MLP avec les mêmes couches, puis charger
+        mlp.load_state_dict(torch.load("mlp_arrivee.pth"))
+        normalisation = torch.load("normalisation.pth")
+        X_mean = normalisation["X_mean"]     # de même pour les trois autres valeurs
 
 **Question :**
 
 .. step::
-    6) Comparez les courbes obtenues avec 50 et 2000 chutes. Dans quel cas y a-t-il de l'overfitting, et comment le voyez-vous ?
+    6) Comparez les courbes de loss obtenues avec 50 et 2000 chutes. Dans quel cas y a-t-il de l'overfitting, et comment le voyez-vous ? À quels endroits la courbe du MLP entraîné avec 50 chutes s'éloigne-t-elle des points ?
 
 **Résultat attendu de la partie A :** avec ``NUMERO = 0`` et les mêmes réglages qu'à l'étape 2
 
@@ -401,7 +413,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée 8000 situations de jeu au hasard. Pour chacune, les 4 entrées sont le déplacement du fruit sur l'axe x depuis l'image précédente, son x, son y et la position du panier. Le label est ``action_professeur(jeu)``.
+    1) Crée 8000 situations de jeu au hasard. Pour chacune, les 4 entrées sont le déplacement du fruit sur l'axe x depuis l'image précédente, son x, son y et la position du panier. Le label est ``action_professeur(jeu)``. La fonction ci-dessous prépare une situation : elle commence une nouvelle partie, puis place le jeu à une image au hasard et le panier à un endroit au hasard.
 
     .. code-block:: python
 
@@ -412,43 +424,53 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
             jeu.t = random.randint(1, jeu.duree - 1)
             jeu.panier = random.uniform(DEMI_PANIER, TAILLE - DEMI_PANIER)
 
+        jeu = Jeu(niveau=1, graine=1)
+        situation_au_hasard(jeu)
+        x, y = jeu.fruit()
+        deplacement = x - jeu.fruit(jeu.t - 1)[0]   # depuis l'image précédente
+
 .. step::
     2) Range ces données dans une classe ``SituationsDataset`` qui hérite de ``Dataset``, les sépare en train (70 %), validation (15 %) et test (15 %), et crée les trois ``DataLoader``.
 
 .. step::
-    3) Entraîne un MLP à 3 sorties avec ``nn.CrossEntropyLoss``, et garde les poids de l'epoch qui a la plus petite validation loss, comme dans la partie A.
+    3) Standardise les 4 entrées, avec la moyenne et l'écart-type des données d'entraînement. Sans cela, le déplacement du fruit (16 pixels au maximum) est trop petit à côté des positions, et le modèle l'utilise mal.
 
 .. step::
-    4) Affiche l'accuracy, la matrice de confusion, la précision et le rappel de chaque classe sur le test set.
+    4) Entraîne un MLP avec deux couches cachées de 64 neurones, comme à l'étape 2, mais avec 4 entrées et 3 sorties (une par action). Utilisez ``nn.CrossEntropyLoss`` et gardez les poids de l'epoch qui a la plus petite validation loss, comme dans la partie A. Tracez la train loss et la validation loss.
 
 .. step::
-    5) Fait jouer le modèle et affiche son score.
+    5) Affiche l'accuracy, la précision et le rappel de chaque classe sur le test set, puis la matrice de confusion sous forme d'image (section 6.3).
+
+.. step::
+    6) Fait jouer le modèle et affiche son score. Écrivez une fonction qui reçoit ``jeu``, calcule les 4 entrées, les standardise comme à la consigne 3 et renvoie l'action qui a le plus grand score (``argmax``). À l'image 0, elle renvoie ``1`` (rester sur place), car il n'y a pas d'image précédente.
 
 **Questions Partie B :**
 
 .. step::
-    6) Pourquoi est-ce un problème de classification, alors que l'étape 2 était une régression ?
+    7) Pourquoi est-ce un problème de classification, alors que l'étape 2 était une régression ?
 
 .. step::
-    7) Combien y a-t-il de situations dans chaque classe ? Quel est le rappel de la classe « rester » ? Expliquez le lien entre les deux.
+    8) Combien y a-t-il de situations dans chaque classe ? Quel est le rappel de la classe « rester » ? Expliquez le lien entre les deux.
 
 .. step::
-    8) Votre modèle se trompe dans une partie des situations, et pourtant il gagne presque toujours. Comment est-ce possible ?
+    9) Votre modèle se trompe dans une partie des situations, et pourtant il gagne presque toujours. Comment est-ce possible ?
 
 .. step::
-    9) Affichez quelques situations où le modèle se trompe. Qu'ont-elles en commun ?
+    10) Affichez quelques situations où le modèle se trompe, puis tracez le pourcentage d'erreurs en fonction de la distance entre le panier et le point d'arrivée. Qu'ont ces erreurs en commun ?
 
 **Astuce Partie B :**
 
 .. spoiler::
     .. discoverList::
-        1. Standardisez les 4 entrées, avec la moyenne et l'écart-type des données d'entraînement, et faites exactement la même chose pendant les parties. Sans cela, le déplacement du fruit (16 pixels au maximum) est trop petit à côté des positions, et le modèle l'utilise mal
-        2. Dans l'image 0, il n'y a pas d'image précédente : le joueur peut simplement rester sur place
-        3. Pour les questions 8 et 9, regardez la hauteur du fruit et l'écart entre le panier et le point d'arrivée. Filmez aussi une partie
+        1. Pour la consigne 3, ``random_split`` garde les indices de chaque sous-ensemble : si votre ``Dataset`` range ses entrées dans ``self.X``, les données d'entraînement sont ``dataset.X[train_dataset.indices]``
+        2. Pendant une partie, il faut ajouter la dimension du batch avec ``unsqueeze(0)``, et utiliser ``model.eval()`` et ``torch.no_grad()``
+        3. Pour les questions 9 et 10, regardez la hauteur du fruit et l'écart entre le panier et le point d'arrivée. Filmez aussi une partie
+        4. Pour le graphique de la question 10, créez 3000 nouvelles situations et regroupez-les par distance : de 0 à 10 pixels, de 10 à 20 pixels, etc. Le point d'arrivée est ``jeu.fruit(jeu.duree)[0]``
+        5. Pour la matrice de confusion, utilisez ``confusion_matrix`` de ``sklearn.metrics``, puis ``plt.imshow``
 
 **Résultat attendu de la partie B :** avec ``NUMERO = 0``, 40 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
 
-- Accuracy d'environ 97 % sur le test set, et un score de 99 % ou plus
+- Accuracy de 96 à 97 % sur le test set, et un score de 99 % ou plus
 
 .. slide::
 
@@ -467,13 +489,13 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
     1) Affiche une capture d'écran de chaque niveau, puis la forme et les valeurs minimale et maximale de l'image en tableau NumPy et en tenseur PyTorch.
 
 .. step::
-    2) Définit une fonction ``trouver_par_couleur(image)`` qui renvoie la position (x, y) du fruit : un masque booléen garde les pixels proches de ``COULEUR_FRUIT``, et la moyenne de leurs coordonnées donne le centre.
+    2) Définit une fonction ``trouver_par_couleur(image)`` qui renvoie la position (x, y) du fruit : un masque booléen garde les pixels proches de ``COULEUR_FRUIT``, et la moyenne de leurs coordonnées donne le centre. Pour chaque pixel, additionnez les écarts (en valeur absolue) sur les 3 canaux, et gardez les pixels dont le total est inférieur à 30 (section 4.3).
 
 .. step::
-    3) Mesure l'erreur moyenne en pixels sur 200 situations au hasard du niveau 1, puis du niveau 2.
+    3) Mesure l'erreur moyenne en pixels sur 200 situations au hasard du niveau 1, puis du niveau 2. Utilisez ``situation_au_hasard`` de l'étape 3 (partie B). L'erreur est la distance entre la position trouvée et ``jeu.fruit()``.
 
 .. step::
-    4) Fait jouer cette fonction avec le MLP sauvegardé à l'étape 3 (partie A), aux niveaux 1 et 2 :
+    4) Fait jouer cette fonction avec le MLP sauvegardé à l'étape 3 (partie A), aux niveaux 1 et 2. Rechargez d'abord le MLP et la normalisation (étape 3, consigne 5), puis réécrivez ``predire_arrivee(x_0, x_5)`` : elle standardise les deux positions, appelle le MLP et renvoie des pixels.
 
     .. code-block:: python
 
@@ -498,7 +520,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    5) Définit avec ``transforms.Compose`` une transformation qui passe l'image en niveaux de gris, la redimensionne en 64 × 64 et la convertit en tenseur.
+    5) Définit avec ``transforms.Compose`` une transformation qui passe l'image en niveaux de gris, la redimensionne en 64 × 64 et la convertit en tenseur. Calculez ensuite la moyenne et l'écart-type des pixels sur 200 situations du niveau 1, puis ajoutez ``transforms.Normalize`` à la fin de la transformation (section 5.3). Sans cela, certains fruits se confondent presque avec le ciel en niveaux de gris, et le modèle de l'étape 5 les voit mal.
 
 .. step::
     6) Définit une fonction ``deux_images(jeu)`` qui assemble l'image précédente ``jeu.image(jeu.t - 1)`` et l'image actuelle ``jeu.image()`` en un seul tenseur de forme ``[2, 64, 64]``.
@@ -530,7 +552,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 **Résultat attendu :** avec ``NUMERO = 0``
 
 - Niveau 1 : erreur moyenne de moins d'un pixel, score de 100 %
-- Niveau 2 : erreur moyenne d'environ 113 pixels, score d'environ 23 %
+- Niveau 2 : erreur moyenne de 100 à 120 pixels, score d'environ 20 à 25 %
 
 .. slide::
 
@@ -584,7 +606,7 @@ Jusqu'ici, votre programme prédit une position, puis une règle écrite à la m
 
 **Résultat attendu :** avec ``NUMERO = 0``, 15 epochs, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001
 
-- Accuracy d'environ 88 % sur le test set
+- Accuracy d'environ 93 % sur le test set
 - Score de plus de 90 % au niveau 1, et entre 10 et 15 % au niveau 2. Ces scores changent de quelques points à chaque entraînement
 
 .. slide::
