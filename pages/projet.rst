@@ -671,19 +671,19 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Crée un ``Dataset`` de 4000 images du niveau 2, en couleur et redimensionnées en 128 × 128. La cible est la boîte du fruit : les 4 dernières valeurs de ``jeu.boites()[0]``. Séparez-le en train, validation et test comme à l'étape 3.
+    1) Crée un ``Dataset`` de 4000 images du niveau 2, prises dans des situations au hasard (``situation_au_hasard``), en couleur et redimensionnées en 128 × 128. La cible est la boîte du fruit : les 4 dernières valeurs de ``jeu.boites()[0]``. Séparez-le en train, validation et test comme à l'étape 3. Ajoutez ``Normalize``, avec une moyenne et un écart-type par canal calculés sur les images d'entraînement, comme à l'étape 5 (partie B).
 
 .. step::
-    2) Définit un CNN qui prédit cette boîte, en adaptant le modèle de la section 6.1 du chapitre 6 à vos images.
+    2) Définit un CNN qui prédit cette boîte, en adaptant le modèle de la section 6.1 du chapitre 6 à vos images. Vos cibles sont déjà des boîtes normalisées.
 
 .. step::
-    3) Entraîne le CNN et garde les poids de l'epoch qui a la plus petite validation loss.
+    3) Entraîne le CNN pendant 60 epochs avec ``nn.MSELoss`` et garde les poids de l'epoch qui a la plus petite validation loss. Tracez la train loss et la validation loss.
 
 .. step::
     4) Calcule sur le test set l'IoU moyen et l'erreur moyenne en pixels sur le centre du fruit. Affichez quelques images avec la vraie boîte et la boîte prédite.
 
 .. step::
-    5) Définit ``trouver_cnn(image)``, qui renvoie la position (x, y) du fruit en pixels, et fait jouer votre IA au niveau 2 avec le joueur de l'étape 4.
+    5) Définit ``trouver_cnn(image)``, qui renvoie la position (x, y) du fruit en pixels, et fait jouer votre IA au niveau 2. Rechargez le MLP et ``predire_arrivee`` comme à l'étape 4, puis remplacez ``trouver_par_couleur`` par ``trouver_cnn`` dans ``joueur_masque``.
 
 **Questions Partie A :**
 
@@ -694,7 +694,7 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
     7) Que prédirait votre CNN si deux fruits tombaient en même temps ? Testez-le ou expliquez-le.
 
 .. step::
-    8) L'IoU moyen paraît faible, et pourtant l'IA gagne la plupart de ses parties. Pourquoi ?
+    8) L'IoU moyen est loin de 1, et pourtant l'IA gagne la plupart de ses parties. Pourquoi ?
 
 **Astuce Partie A :**
 
@@ -712,10 +712,33 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Enregistre 300 images du niveau 2 (200 train, 40 validation, 60 test) et leurs labels au format YOLO, avec ``jeu.boites()``. Deux classes : 0 pour le fruit, 1 pour la bombe.
+    1) Enregistre 300 images du niveau 2 (200 train, 40 validation, 60 test) et leurs labels au format YOLO, avec ``jeu.boites()``. Deux classes : 0 pour le fruit, 1 pour la bombe. Prenez des situations au hasard, comme dans la partie A, et rangez les fichiers ainsi :
+
+    .. code-block:: text
+
+        dataset_jeu/
+        ├── dataset.yaml
+        ├── images/
+        │   ├── train/      # 0.png, 1.png, ...
+        │   ├── val/
+        │   └── test/
+        └── labels/
+            ├── train/      # 0.txt, 1.txt, ... : mêmes noms que les images
+            ├── val/
+            └── test/
 
 .. step::
-    2) Crée le fichier de configuration YAML, puis entraîne YOLO11n pendant 30 epochs avec ``imgsz=320`` et ``batch=16``.
+    2) Crée le fichier de configuration ``dataset.yaml``, puis entraîne YOLO11n pendant 30 epochs avec ``imgsz=320`` et ``batch=16``. Ici, ``train``, ``val`` et ``test`` sont des dossiers, et non des fichiers ``.txt`` comme dans la section 8.2 :
+
+    .. code-block:: yaml
+
+        path: /chemin/absolu/vers/dataset_jeu
+        train: images/train
+        val: images/val
+        test: images/test
+        names:
+        - fruit
+        - bombe
 
 .. step::
     3) Évalue YOLO sur le test set (mAP@0.5 et mAP@0.5:0.95) et affiche quelques détections.
@@ -746,12 +769,12 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
     .. discoverList::
         1. Un fichier ``.txt`` par image, une ligne par objet : ``classe x_center y_center width height`` (chapitre 6, sections 8.1 et 8.2)
         2. ``yolo.predict(image, imgsz=320, verbose=False)`` accepte directement une image PIL
-        3. Gardez la détection de classe 0 qui a la plus grande confiance, et prévoyez le cas où YOLO ne trouve aucun fruit
-        4. Pour mesurer le temps par image, faites la moyenne sur 200 images
+        3. ``resultat = yolo.predict(...)[0]`` contient les détections : ``resultat.boxes.cls`` donne les classes, ``resultat.boxes.conf`` les confiances, et ``resultat.boxes.xywh`` le centre et la taille en pixels. Gardez la détection de classe 0 qui a la plus grande confiance, et prévoyez le cas où YOLO ne trouve aucun fruit
+        4. Pour mesurer le temps par image, faites la moyenne sur 200 images. Ne comptez pas le premier appel à chaque modèle : il est plus lent
 
 **Résultat attendu de l'étape 6 :** avec ``NUMERO = 0``, un batch size de 64, l'optimiseur Adam et un learning rate de 0.001 pour votre CNN
 
-- Votre CNN (60 epochs) : IoU moyen d'environ 0.55, erreur moyenne d'environ 7 pixels, score d'environ 73 % au niveau 2
+- Votre CNN (60 epochs) : IoU moyen entre 0.6 et 0.7, erreur moyenne de 4 à 5 pixels, score entre 85 et 97 % au niveau 2. Ces résultats changent d'un entraînement à l'autre
 - YOLO : mAP@0.5 d'environ 0.99, erreur moyenne de moins d'un pixel, score de 100 % au niveau 2
 
 .. slide::
