@@ -3,6 +3,9 @@ Attrape-fruits : le jeu du projet.
 
 Un fruit tombe en rebondissant sur les murs. Le panier doit être dessous à l'arrivée.
 Au niveau 2, une bombe tombe en même temps et le décor change à chaque partie.
+Niveaux bonus (chacun garde les difficultés du précédent) :
+3 : le vent change à chaque partie ; 4 : un nuage cache une partie du ciel ;
+5 : le vent change aussi pendant la chute.
 
 Seule ligne à modifier : NUMERO (le numéro donné par votre enseignant).
 Après l'avoir modifiée, redémarrez le noyau (kernel) des notebooks déjà ouverts.
@@ -36,12 +39,13 @@ COULEUR_FRUIT = FRUITS[NUMERO % len(FRUITS)]
 COULEUR_BOMBE = (30, 30, 30)
 
 
-def lancer(x0, vx, murs=True):
-    """Renvoie la liste des positions (x, y) du centre de l'objet, une par image."""
+def lancer(x0, vx, murs=True, vents=None):
+    """Renvoie la liste des positions (x, y) du centre de l'objet, une par image.
+    vents : le vent de chaque image (par défaut, toujours VENT)."""
     x, y, vy = x0, Y_DEPART, 0
     positions = [(x, y)]
     while y < Y_PANIER:
-        vx += VENT
+        vx += VENT if vents is None else vents[len(positions) - 1]
         vy += GRAVITE
         x += vx
         y = min(y + vy, Y_PANIER)
@@ -70,22 +74,34 @@ class Jeu:
     def nouvelle_partie(self):
         self.t = 0
         self.panier = TAILLE / 2
+        self._vents = self._tirer_vents() if self.niveau >= 3 else None
         self.vx0, self._fruit = self._lancer_au_hasard()
         self.duree = len(self._fruit) - 1
         self._bombe = None
         self._couleur = COULEUR_FRUIT
-        if self.niveau == 2:
+        if self.niveau >= 2:
             self._couleur = FRUITS[self.hasard.integers(len(FRUITS))]
             # La bombe arrive toujours assez loin du fruit pour pouvoir l'éviter
             while (self._bombe is None
                    or abs(self._bombe[-1][0] - self._fruit[-1][0]) < 4 * DEMI_PANIER):
                 self._bombe = self._lancer_au_hasard()[1]
+        self._nuage = None
+        if self.niveau >= 4:   # haut et bas du nuage
+            haut = self.hasard.uniform(5, 60)
+            self._nuage = (haut, haut + 50)
         self._fond = self._dessiner_fond()
 
     def _lancer_au_hasard(self):
         x0 = self.hasard.uniform(100, TAILLE - 100)
         vx = self.hasard.uniform(-VX_MAX, VX_MAX)
-        return vx, lancer(x0, vx)
+        return vx, lancer(x0, vx, vents=self._vents)
+
+    def _tirer_vents(self):
+        """Le vent de chaque image : constant au niveau 3, avec une rafale au niveau 5."""
+        vents = np.full(100, self.hasard.uniform(-0.15, 0.15))
+        if self.niveau >= 5:
+            vents[self.hasard.integers(8, 13):] = self.hasard.uniform(-0.15, 0.15)
+        return vents
 
     def fruit(self, t=None):
         """Position (x, y) du fruit dans l'image t (par défaut : l'image actuelle)."""
@@ -109,10 +125,15 @@ class Jeu:
 
     def boites(self):
         """Boîtes au format YOLO : [(classe, x_center, y_center, width, height), ...],
-        normalisées entre 0 et 1. Classe 0 = fruit, classe 1 = bombe."""
+        normalisées entre 0 et 1. Classe 0 = fruit, classe 1 = bombe.
+        Un objet entièrement caché par le nuage n'a pas de boîte."""
         objets = [(0, self.fruit())]
         if self._bombe:
             objets.append((1, self._bombe[self.t]))
+        if self._nuage:
+            haut, bas = self._nuage
+            objets = [(c, (x, y)) for c, (x, y) in objets
+                      if not haut <= y - RAYON <= y + RAYON <= bas]
         cote = 2 * RAYON / TAILLE
         return [(classe, x / TAILLE, y / TAILLE, cote, cote) for classe, (x, y) in objets]
 
@@ -130,15 +151,18 @@ class Jeu:
         x, y = self._fruit[t]
         d.ellipse([x - r, y - r, x + r, y + r], fill=self._couleur)
         d.line([x, y - r, x + 4, y - r - 6], fill=(40, 110, 40), width=3)
+        if self._nuage:
+            haut, bas = self._nuage
+            d.rectangle([0, haut, TAILLE, bas], fill=(175, 180, 190))
         return image
 
     def _dessiner_fond(self):
         ciel = (135, 200, 235)
-        if self.niveau == 2:   # ciel de jour, du soir ou de nuit
+        if self.niveau >= 2:   # ciel de jour, du soir ou de nuit
             ciel = [ciel, (240, 170, 120), (50, 60, 110)][self.hasard.integers(3)]
         image = Image.new("RGB", (TAILLE, TAILLE), ciel)
         d = ImageDraw.Draw(image)
-        if self.niveau == 2:   # des maisons de couleurs et de tailles variées
+        if self.niveau >= 2:   # des maisons de couleurs et de tailles variées
             for x in range(0, TAILLE, 64):
                 haut = int(self.hasard.integers(120, 280))
                 couleur = tuple(int(c) for c in self.hasard.integers(30, 250, 3))

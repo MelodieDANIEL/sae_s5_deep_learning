@@ -30,7 +30,7 @@ Le projet avance avec le cours : à la fin de chaque chapitre, vous savez faire 
 - **Étape 4** (chapitre 4) : lire les images du jeu et les préparer.
 - **Étape 5** (chapitre 5) : jouer avec un CNN qui regarde l'écran.
 - **Étape 6** (chapitre 6) : détecter le fruit au niveau 2, avec votre propre CNN puis avec YOLO.
-- **Étape 7** (tous les chapitres) : faire gagner votre IA dans le jeu d'un autre étudiant.
+- **Étape 7** (tous les chapitres) : adapter votre IA quand le vent change de sens.
 
 Le jeu fabrique lui-même les données et les bonnes réponses : vous n'avez rien à photographier, ni à annoter.
 
@@ -779,45 +779,49 @@ Le masque et le CNN de l'étape 5 échouent au niveau 2 : le décor change, les 
 
 .. slide::
 
-🌶️ Étape 7 (tous les chapitres) : jouer dans le jeu d'un autre
+🌶️ Étape 7 (tous les chapitres) : le vent tourne
 ----------------------
 
-Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-elle encore quand la physique change ? Et combien de données faut-il pour l'adapter ?
+Votre IA a appris à jouer avec le vent de votre jeu. Que se passe-t-il s'il se met à souffler dans l'autre sens ? La gravité et les rebonds ne changent pas. Votre IA gagne-t-elle encore ? Et combien de données faut-il pour l'adapter ?
 
 **Objectif :** Adapter un modèle déjà entraîné à un nouveau jeu, avec peu de données. C'est le principe du *fine-tuning*.
 
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Récupère le fichier ``jeu.py`` d'un autre étudiant, renommé ``jeu_voisin.py``, et l'importe à côté du vôtre :
+    1) Copie votre fichier ``jeu.py`` sous le nom ``jeu_vent.py``, puis inverse le vent dans cette copie. Un fruit lâché sans vitesse sur l'axe x n'arrive plus au même endroit :
 
     .. code-block:: python
 
-        import jeu_voisin
+        import shutil
+        from jeu import *
 
-        print(VENT, jeu_voisin.VENT)                  # deux physiques différentes
-        positions = jeu_voisin.lancer(160, 5)         # une chute dans l'autre jeu
-        print(jeu_voisin.evaluer(mon_joueur))         # votre joueur dans l'autre jeu
+        shutil.copy("jeu.py", "jeu_vent.py")
+        import jeu_vent
+        jeu_vent.VENT = -VENT                # le vent souffle dans l'autre sens
 
-.. step::
-    2) Fait jouer votre MLP de l'étape 3 (partie A) dans l'autre jeu, sans le réentraîner. Affichez son erreur moyenne en pixels et son score.
-
-.. step::
-    3) Crée 20 chutes de l'autre jeu et entraîne un **nouveau** MLP avec ces 20 chutes seulement.
+        print(lancer(160, 0)[-1][0])             # x d'arrivée dans votre jeu
+        print(jeu_vent.lancer(160, 0)[-1][0])    # x d'arrivée dans le nouveau jeu
 
 .. step::
-    4) Reprend une copie de **votre** MLP et continue son entraînement avec les mêmes 20 chutes, avec un learning rate plus petit (0.001).
+    2) Fait jouer votre MLP de l'étape 3 (partie A) dans le nouveau jeu, sans le réentraîner. Rechargez-le comme à l'étape 4, et reprenez le joueur de l'étape 2 (partie A, consigne 6). Affichez son erreur moyenne en pixels sur 400 chutes créées avec ``jeu_vent.lancer``, puis son score avec ``jeu_vent.evaluer``. Ces 400 chutes serviront de validation pour toute l'étape.
+
+.. step::
+    3) Crée 20 chutes du nouveau jeu et entraîne un **nouveau** MLP avec ces 20 chutes seulement, comme à l'étape 3 (partie A) : 2000 epochs, un learning rate de 0.005, et des moyennes et écarts-types calculés sur ces 20 chutes.
+
+.. step::
+    4) Reprend une copie de **votre** MLP et continue son entraînement avec les mêmes 20 chutes : 2000 epochs et un learning rate plus petit (0.001). Gardez les moyennes et les écarts-types de l'étape 3 : les poids de votre MLP ont été appris avec eux.
 
 .. step::
     5) Recommence les consignes 3 et 4 avec 50, puis 200 chutes, et range les erreurs et les scores dans un tableau.
 
 .. step::
-    6) Fait jouer au niveau 2 de l'autre jeu votre IA complète de l'étape 6 : le détecteur, puis le MLP adapté. Enregistrez un GIF.
+    6) Fait jouer au niveau 2 du nouveau jeu votre IA complète de l'étape 6 : votre meilleur détecteur, puis le MLP réentraîné avec 200 chutes. Affichez son score avec ``jeu_vent.evaluer`` et enregistrez un GIF avec ``jeu_vent.filmer``.
 
 **Questions :**
 
 .. step::
-    7) Votre MLP perd-il beaucoup de parties sans réentraînement ? Reliez votre réponse aux valeurs de ``GRAVITE``, ``VENT`` et ``REBOND`` des deux jeux.
+    7) Votre MLP perd-il beaucoup de parties sans réentraînement ? Le vent change la vitesse du fruit de moins de 0,2 pixel par image : pourquoi le point d'arrivée change-t-il autant ?
 
 .. step::
     8) Avec 20 chutes, lequel est le meilleur : le nouveau MLP ou le MLP réentraîné ? Pourquoi ?
@@ -833,17 +837,17 @@ Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-
 .. spoiler::
     .. discoverList::
         1. Copiez le modèle avec ``copy.deepcopy(mlp)``, pour ne pas modifier l'original
-        2. Pour le MLP réentraîné, gardez les moyennes et les écarts-types de **votre** jeu : ses poids ont été appris avec eux
-        3. Utilisez les mêmes 400 chutes de validation de l'autre jeu pour toutes les comparaisons
-        4. Dans votre joueur, ``aller_vers`` fonctionne avec les deux jeux
+        2. Comme à l'étape 3, gardez les poids de l'epoch qui a la plus petite validation loss
+        3. Dans votre joueur, ``aller_vers`` fonctionne avec les deux jeux
+        4. Pour la question 7, la vitesse du fruit change de ``VENT`` à chaque image, et ces changements s'additionnent. Calculez de combien le vent déplace le fruit en 30 images, sans rebond
 
-**Résultat attendu :** votre IA avec ``NUMERO = 0`` dans un jeu avec ``NUMERO = 1``
+**Résultat attendu :** avec ``NUMERO = 0`` et le vent inversé
 
-- Sans réentraînement : erreur moyenne d'environ 39 pixels, score de 39 %
-- Avec 20 chutes : score de 39 % pour le nouveau MLP, et de 60 % pour le MLP réentraîné
-- Avec 50 chutes : score de 90 % pour le nouveau MLP, et de 95 % pour le MLP réentraîné
+- Sans réentraînement : erreur moyenne d'environ 28 pixels, score d'environ 50 %
+- Avec 20 chutes : score entre 40 et 50 % pour le nouveau MLP, et entre 80 et 90 % pour le MLP réentraîné
+- Avec 50 chutes : score entre 85 et 97 % pour les deux
 - Avec 200 chutes : environ 100 % pour les deux
-- IA complète au niveau 2, avec YOLO et le MLP réentraîné : score d'environ 99 %
+- IA complète au niveau 2, avec YOLO et le MLP réentraîné : score d'environ 100 %
 
 .. slide::
 
@@ -854,12 +858,12 @@ Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-
 
 📝 **Évaluation** (note finale sur 20) :
 
-- le projet : 4 points ;
+- le projet : 4 points, dont 3 points pour les étapes 1 à 7 (obligatoires) et 1 point pour la partie « Pour aller plus loin » ;
 - le DS : 16 points.
 
 À déposer sur Moodle, un dépôt par étudiant :
 
-- vos notebooks exécutés, un par étape, avec vos résultats et vos réponses aux questions ;
+- vos notebooks exécutés, un par étape et un pour la partie « Pour aller plus loin », avec vos résultats et vos réponses aux questions ;
 - votre fichier ``jeu.py`` ;
 - ``demo_finale.gif``.
 
@@ -868,6 +872,38 @@ Votre IA connaît la gravité, le vent et les rebonds de **votre** jeu. Gagne-t-
 🏆 Pour aller plus loin
 ----------------------
 
-- **Le tournoi :** faites jouer votre IA de l'étape 6 dans les jeux de toute la classe, sans la réentraîner, et classez les scores.
+Choisissez **une seule** de ces idées et traitez-la dans un notebook à part :
+
+- **Un vent différent à chaque chute :** avant chaque chute, tirez au hasard un vent entre -0.15 et 0.15 (``jeu_vent.VENT = ...``). Un MLP qui reçoit le x du fruit dans les images 0 et 5 prédit-il encore bien l'arrivée ? Que pouvez-vous lui donner en plus pour réduire son erreur ?
 - **Moins d'images :** entraînez le CNN de l'étape 6 avec 500 images, avec et sans augmentation de données (chapitre 4), et comparez les scores.
 - **Moins de paramètres :** quel est le plus petit CNN qui garde un score de 90 % au niveau 2 ?
+
+.. slide::
+
+🎁 Bonus : jusqu'où irez-vous ?
+----------------------
+
+Cette partie est **facultative et n'est pas notée**. Votre IA gagne au niveau 2 ? Voici la suite.
+
+**Les niveaux 3, 4 et 5** sont déjà dans ``jeu.py``. Chacun garde les difficultés du précédent :
+
+- **Niveau 3 :** le vent change à chaque partie.
+- **Niveau 4 :** un nuage cache une partie du ciel.
+- **Niveau 5 :** le vent change aussi pendant la chute.
+
+.. code-block:: python
+
+    print(evaluer(mon_joueur, niveau=3))
+    filmer(mon_joueur, "niveau3.gif", niveau=3)
+
+**À partir du niveau 6, c'est vous qui créez le jeu.** Travaillez dans une copie, ``jeu_bonus.py``, pour garder votre ``jeu.py`` intact. Quelques idées :
+
+- plusieurs fruits à rattraper dans la même partie ;
+- des bombes qui tombent seulement de temps en temps ;
+- des pièces d'argent qui agrandissent le panier ;
+- des objets qui le rétrécissent ;
+- des fruits qui ne rapportent pas tous le même nombre de points ;
+- des chutes de plus en plus rapides ;
+- vos propres idées !
+
+Créez un niveau, puis entraînez une IA qui y gagne.
