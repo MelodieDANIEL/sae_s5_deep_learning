@@ -851,6 +851,17 @@ Votre IA a appris à jouer avec le vent de votre jeu. Que se passe-t-il s'il se 
 
 .. slide::
 
+🏆 Pour aller plus loin
+----------------------
+
+Choisissez **une seule** de ces idées et traitez-la dans un notebook à part :
+
+- **Un vent différent à chaque chute :** avant chaque chute, tirez au hasard un vent entre -0.15 et 0.15 (``jeu_vent.VENT = ...``). Un MLP qui reçoit le x du fruit dans les images 0 et 5 prédit-il encore bien l'arrivée ? Que pouvez-vous lui donner en plus pour réduire son erreur ?
+- **Moins d'images :** entraînez le CNN de l'étape 6 avec 500 images, avec et sans augmentation de données (chapitre 4), et comparez les scores.
+- **Moins de paramètres :** quel est le plus petit CNN qui garde un score de 90 % au niveau 2 ?
+
+.. slide::
+
 📬 À rendre
 ----------------------
 
@@ -866,17 +877,6 @@ Votre IA a appris à jouer avec le vent de votre jeu. Que se passe-t-il s'il se 
 - vos notebooks exécutés, un par étape et un pour la partie « Pour aller plus loin », avec vos résultats et vos réponses aux questions ;
 - votre fichier ``jeu.py`` ;
 - ``demo_finale.gif``.
-
-.. slide::
-
-🏆 Pour aller plus loin
-----------------------
-
-Choisissez **une seule** de ces idées et traitez-la dans un notebook à part :
-
-- **Un vent différent à chaque chute :** avant chaque chute, tirez au hasard un vent entre -0.15 et 0.15 (``jeu_vent.VENT = ...``). Un MLP qui reçoit le x du fruit dans les images 0 et 5 prédit-il encore bien l'arrivée ? Que pouvez-vous lui donner en plus pour réduire son erreur ?
-- **Moins d'images :** entraînez le CNN de l'étape 6 avec 500 images, avec et sans augmentation de données (chapitre 4), et comparez les scores.
-- **Moins de paramètres :** quel est le plus petit CNN qui garde un score de 90 % au niveau 2 ?
 
 .. slide::
 
